@@ -550,10 +550,15 @@ function openReel(film, from, byKey, home, done) {
   let k = 0, want = 0, on = 0, gone = false, raf = 0;
   const box = r => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
   const big = () => { const low = innerHeight <= 480, w = Math.min(innerWidth, (innerHeight - (low ? 0 : innerWidth > 1000 ? 190 : 260)) * WIDE), h = w / WIDE; return { left: (innerWidth - w) / 2, top: (innerHeight - h) / 2 - (low || innerWidth > 1000 ? 0 : 40), width: w, height: h } };
-  const place = () => Object.assign(frame.style, box(big()));
+  // A long title shrinks before it reaches the buttons, or the edge of a phone.
+  const trim = () => {
+    name.style.fontSize = ""; const base = parseFloat(getComputedStyle(name).fontSize);
+    name.style.fontSize = fit(REEL[k].title, innerWidth > 1000 ? inner() / 2 - $(".ctl", el).offsetWidth / 2 - 28 : inner(), base) + "px";
+  };
+  const place = () => { Object.assign(frame.style, box(big())); if (el.isConnected) trim() };
   const load = (v, j) => { if (v.k !== j) { v.k = j; v.src = reelClip(REEL[j]) } };
   const label = () => {
-    const p = REEL[k]; roll(name, p.title); name.setAttribute("aria-label", `${p.title}, see the film`); name.hash = p.slug; roll(num, `${k + 1} / ${n}`);
+    const p = REEL[k]; if (el.isConnected) trim(); roll(name, p.title); name.setAttribute("aria-label", `${p.title}, see the film`); name.hash = p.slug; roll(num, `${k + 1} / ${n}`);
     cuts.forEach((c, j) => { c.firstChild.style.scale = j < k ? "1 1" : "0 1"; c.toggleAttribute("aria-current", j === k) });
   };
   const sync = () => { const t = vs[on].paused ? "Play" : "Pause"; if (hold.textContent !== t) hold.textContent = frame.dataset.cur = t };

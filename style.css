@@ -247,7 +247,7 @@ dt { color: var(--dim) } dd { margin: 0; font-size: 15px }
 .showreel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden } .showreel video.on { visibility: visible }
 .showreel p { position: absolute; left: 0; right: 0; top: 14px; margin: 0; display: flex; justify-content: center; gap: 22px; line-height: 44px }
 .showreel .n { position: relative; min-width: 5ch }
-.showreel > a { position: absolute; left: var(--pad); bottom: 28px; max-width: 34vw; font-size: clamp(19px, 2vw, 32px); line-height: 44px; white-space: nowrap }
+.showreel > a { position: absolute; left: var(--pad); bottom: 28px; font-size: clamp(19px, 2vw, 32px); line-height: 44px; white-space: nowrap }
 .showreel .ctl { position: absolute; left: 50%; bottom: 28px; translate: -50%; display: flex; gap: clamp(30px, 5vw, 80px) } .showreel .ctl button { min-width: 48px; min-height: 44px }
 .cuts { position: absolute; right: var(--pad); bottom: 28px; display: flex; gap: 6px; width: min(26vw, 340px) }
 .cuts button { flex: 1; min-height: 44px; display: grid; align-items: center; background: linear-gradient(#fff5 0 0) center/100% 2px no-repeat; transition: background-size .35s }
@@ -260,7 +260,7 @@ body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
 .showreel.idle :is(p, a, .ctl, .cuts) { opacity: 0; transition: opacity .6s } .showreel :is(p, a, .ctl, .cuts) { transition: opacity .3s }
 .in-reel .fly { z-index: 37 } .in-reel .guides i { z-index: 36 }
 @media (max-width: 1000px) {
-  .showreel > a { left: 0; right: 0; bottom: 128px; max-width: none; text-align: center; font-size: min(24px, 4.9vw) }
+  .showreel > a { left: 0; right: 0; bottom: 128px; text-align: center; font-size: min(24px, 4.9vw) }
   .cuts { left: var(--pad); width: auto; bottom: 82px }
 }
 /* A phone on its side: the picture takes the whole height */
