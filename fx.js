@@ -1,0 +1,252 @@
+/* Motion for the whole site: opening lens, cursor, rolling letters, grain, and the
+   clip that travels from page to page. All of it is off when the visitor prefers reduced motion. */
+{
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const inOut = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 2 ** (20 * x - 10) / 2 : 1 - 2 ** (-20 * x + 10) / 2;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const make = (cls, html = "", to = document.body) => { const e = document.createElement("div"); e.className = cls; e.innerHTML = html; e.setAttribute("aria-hidden", "true"); to.append(e); return e };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+/* Read media as blobs so the browser always lets WebGL use the pixels. */
+const files = {};
+const local = url => files[url] ??= fetch(url).then(r => r.ok ? r.blob() : Promise.reject()).then(URL.createObjectURL).catch(() => url);
+
+/* A full-canvas shader. Returns null when WebGL is not available. */
+function quad(cv, frag, names) {
+  const gl = cv.getContext("webgl", { antialias: false });
+  if (!gl) return null;
+  const pr = gl.createProgram();
+  for (const [k, src] of [[gl.VERTEX_SHADER, "attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }"], [gl.FRAGMENT_SHADER, frag]]) {
+    const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s);
+  }
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  const texture = () => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
+  };
+  const size = (w, h) => { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h) } };
+  return { gl, texture, size, U: Object.fromEntries(names.map(n => [n, gl.getUniformLocation(pr, n)])) };
+}
+
+/* ── Rolling letters ──────────────────────────────────── */
+// Letters rise one after another. `start` lets several labels continue the same run.
+function chars(text, start = 0) {
+  let i = start;
+  return String(text).split(" ").map(w => `<span class="wd">${[...w].map(c => `<span class="ch" style="--i:${i++}">${esc(c)}</span>`).join("")}</span>`).join(" ");
+}
+// The old letters fall out of the line as the new ones come in.
+function roll(el, text, start = 0) {
+  if (still.matches) return void (el.textContent = text);
+  const had = [...el.children].filter(c => c.className === "wd").map(c => c.outerHTML).join(" "), size = getComputedStyle(el).fontSize;
+  el.innerHTML = chars(text, had ? start + 5 : start);
+  if (!had) return;
+  const was = document.createElement("span");
+  was.className = "was"; was.style.fontSize = size; was.innerHTML = had; el.append(was);
+  setTimeout(() => was.remove(), 460);
+}
+
+/* ── Grain ────────────────────────────────────────────── */
+{
+  const c = document.createElement("canvas"); c.width = c.height = 180;
+  const x = c.getContext("2d"), d = x.createImageData(180, 180);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255 }
+  x.putImageData(d, 0, 0);
+  make("grain").style.backgroundImage = `url(${c.toDataURL()})`;
+}
+
+/* ── Cursor (mouse only) ──────────────────────────────── */
+if (matchMedia("(hover: hover) and (pointer: fine)").matches && !still.matches) {
+  // A thin ring that trails the mouse. It fills on anything clickable, and turns into a word over a film.
+  // On the homepage it opens into a labelled disc instead.
+  const cur = make("cur", "<b></b><p></p><u></u>"), [, tag, disc] = cur.children, home = () => document.body.dataset.view === "home";
+  let word = "", x = 0, y = 0, tx = 0, ty = 0, on = false, raf = 0, then = 0;
+  const step = now => {
+    const k = 1 - Math.exp(-Math.min(60, now - then) / (home() ? 61 : 130)); then = now;
+    x += (tx - x) * k; y += (ty - y) * k;
+    cur.style.translate = `${x}px ${y}px`;
+    raf = Math.abs(tx - x) + Math.abs(ty - y) > .1 ? requestAnimationFrame(step) : 0;
+  };
+  const read = el => {
+    if (el?.tagName === "IFRAME") return void (cur.style.opacity = 0);
+    const label = el?.closest?.("[data-cur]")?.dataset.cur || "";
+    cur.classList.toggle("home", home());
+    if (home()) { if (label && label !== word) disc.innerHTML = chars(word = label) }
+    else if (label !== word) roll(tag, word = label);
+    cur.classList.toggle("say", !!label);
+    cur.classList.toggle("dot", !label && !!el?.closest?.(home() ? "a, button, input" : "a, button"));
+  };
+  addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    tx = e.clientX; ty = e.clientY;
+    if (!on) { on = true; x = tx; y = ty; document.documentElement.classList.add("has-cur") }
+    cur.style.opacity = 1; read(e.target);
+    if (!raf) { then = performance.now() - 16; raf = requestAnimationFrame(step) }
+  }, { passive: true });
+  addEventListener("scroll", () => { if (on) read(document.elementFromPoint(tx, ty)) }, { passive: true });
+  addEventListener("click", () => setTimeout(() => { if (on) read(document.elementFromPoint(tx, ty)) }, 60));
+  addEventListener("view", () => { word = ""; tag.textContent = ""; if (on) read(document.elementFromPoint(tx, ty)) });
+  addEventListener("pointerdown", () => cur.classList.add("press")); addEventListener("pointerup", () => cur.classList.remove("press"));
+  addEventListener("mouseover", e => { if (e.target.tagName === "IFRAME") cur.style.opacity = 0 });
+  document.documentElement.addEventListener("mouseleave", () => cur.style.opacity = 0);
+}
+
+/* ── The travelling clip ──────────────────────────────── */
+// Lifts a picture off one page and carries it to its place on the next, still playing.
+// `lines` adds the four guide lines: "draw" runs them in from the edges, "on" starts with them in place.
+function ghost({ rect, media, pic, over, lines, hide }) {
+  const f = make("fly", `${pic ? `<img src="${esc(pic)}" alt="">` : ""}<canvas></canvas>${over ? `<img class="over-pic" src="${esc(over)}" alt="">` : ""}`);
+  const g = lines ? make("guides", "<i></i><i></i><i></i><i></i>") : null, ls = g ? [...g.children] : [];
+  const cv = f.querySelector("canvas"), cx = cv.getContext("2d"), top = f.querySelector(".over-pic");
+  let at = rect, raf = 0, dead = false;
+  const frame = () => {
+    if (media?.readyState >= 2 && media.videoWidth) {
+      const w = Math.min(1280, media.videoWidth), h = Math.round(w * media.videoHeight / media.videoWidth);
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
+      cx.drawImage(media, 0, 0, w, h);
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  const set = r => {
+    at = { left: r.left, top: r.top, width: r.width, height: r.height };
+    for (const k in at) f.style[k] = at[k] + "px";
+    if (g) { ls[0].style.top = at.top + "px"; ls[1].style.top = at.top + at.height + "px"; ls[2].style.left = at.left + "px"; ls[3].style.left = at.left + at.width + "px" }
+  };
+  set(rect); frame(); if (hide) f.style.visibility = "hidden";
+  if (lines === "draw") ls.forEach((l, i) => l.animate([{ scale: i < 2 ? "0 1" : "1 0" }, { scale: "1 1" }], { duration: 760, delay: i * 45, easing: "cubic-bezier(.76,0,.24,1)", fill: "both" }));
+  // Measures the destination on every step, so scrolling or resizing on the way cannot misplace it.
+  const glide = (to, ms, ease = inOut) => new Promise(done => {
+    const a = at, t0 = performance.now(); let over = false;
+    const end = () => { if (!over) { over = true; if (!dead) set(to()); done() } };
+    const step = now => {
+      if (over || dead) return end();
+      const x = Math.min(1, Math.max(0, now - t0) / ms), k = ease(x), b = to(), mix = n => a[n] + (b[n] - a[n]) * k;
+      set({ left: mix("left"), top: mix("top"), width: mix("width"), height: mix("height") });
+      if (x < 1) requestAnimationFrame(step); else end();
+    };
+    requestAnimationFrame(step); setTimeout(end, ms + 500);
+  });
+  const kill = () => { dead = true; cancelAnimationFrame(raf); f.remove(); g?.remove() };
+  return {
+    get rect() { return at }, set, kill,
+    show() { f.style.visibility = "" },
+    press(k, ms) { const r = at; return glide(() => ({ left: r.left + r.width * (1 - k) / 2, top: r.top + r.height * (1 - k) / 2, width: r.width * k, height: r.height * k }), ms) },
+    go(to, ms) { top?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms * .5, delay: ms * .4, fill: "both" }); return glide(to, ms) },
+    // Hand over to the real picture underneath.
+    land(keep) {
+      cancelAnimationFrame(raf);
+      if (g && keep) g.remove();
+      else ls.forEach((l, i) => l.animate([{ scale: "1 1" }, { scale: i < 2 ? "0 1" : "1 0" }], { duration: 620, easing: "cubic-bezier(.76,0,.24,1)", fill: "both" }));
+      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "both" });
+      setTimeout(() => { f.remove(); g?.remove() }, 660);
+    },
+    fade() {
+      f.animate([{ opacity: 1, scale: "1" }, { opacity: 0, scale: ".94" }], { duration: 420, easing: "ease-out", fill: "both" });
+      ls.forEach(l => l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "both" }));
+      setTimeout(kill, 440);
+    },
+  };
+}
+
+/* ── Opening: a glass lens pushes through the films while the logo builds ── */
+const LENS = `precision mediump float;
+uniform sampler2D tex; uniform vec2 res, pic; uniform float k, calm, t;
+vec3 at(vec2 p){
+  float box = res.x / res.y, src = pic.x / pic.y;
+  vec2 s = box > src ? vec2(1., src / box) : vec2(box / src, 1.);
+  vec2 q = vec2(p.x / box, p.y) * s;
+  return texture2D(tex, clamp(vec2(.5) + q * vec2(1., -1.), .001, .999)).rgb;
+}
+void main(){
+  vec2 p = (gl_FragCoord.xy - res * .5) / res.y;
+  float r = length(p), R = .16 + .5 * k, live = 1. - calm;
+  float inside = 1. - smoothstep(R - .012, R, r);
+  float bend = mix(1., .32 + .95 * pow(min(r / R, 1.), 3.2), inside * live);
+  vec2 q = p * bend * (1. - .16 * k * live);
+  float blur = live * (.1 + .5 * pow(1. - k, 2.)) * smoothstep(.05, .85, r) * (1. - .75 * inside);
+  vec3 c = vec3(0.);
+  for (int i = 0; i < 16; i++) {
+    float s = 1. - blur * float(i) / 16.;
+    c += vec3(at(q * s * (1. + .012 * live)).r, at(q * s).g, at(q * s * (1. - .012 * live)).b);
+  }
+  c /= 16.;
+  float rim = exp(-pow((r - R) * 46., 2.));
+  c += rim * live * (.12 + .3 * at(-p * 1.4)) ;
+  c *= 1. - live * inside * .35 * smoothstep(R * .55, R, r);
+  c *= mix(1., smoothstep(0., .18, k), live);
+  gl_FragColor = vec4(c, 1.);
+}`;
+// The name spells itself on a turning cube while the page loads: each letter comes in over one edge and leaves over another.
+const SPELL = [["n", "R", "T"], ["i", "B", "R"], ["l", "L", "T"], ["u", "B", "L"], ["", "R", "T"], ["m", "B", "L"], ["o", "R", "T"], ["v", "B", "L"]];
+const EDGE = { R: ["translateX(100%) rotateY(90deg)", "left"], L: ["translateX(-100%) rotateY(-90deg)", "right"], T: ["translateY(-100%) rotateX(90deg)", "bottom"], B: ["translateY(100%) rotateX(-90deg)", "top"] };
+function spell(cube, beat) {
+  const n = SPELL.length, easing = "cubic-bezier(.83,0,.17,1)";
+  return SPELL.map(([c, a, b], k) => {
+    const e = cube.children[k]; e.style.transformOrigin = `${EDGE[a][1]} ${EDGE[b][1]}`.split(" ").sort((x, y) => /top|bottom/.test(x) - /top|bottom/.test(y)).join(" ");
+    return e.animate([{ offset: 0, opacity: 0, transform: EDGE[a][0], easing }, { offset: 1 / n, opacity: 1, transform: "none", easing }, { offset: 2 / n, opacity: .5, transform: EDGE[b][0] }, { offset: 2 / n, opacity: 0, transform: EDGE[b][0] }, { offset: 1, opacity: 0, transform: EDGE[b][0] }], { duration: beat * n, delay: beat * k, iterations: Infinity });
+  });
+}
+
+async function opening({ stills, extra = [], left, right, target, land }) {
+  let seen; try { seen = sessionStorage.getItem("opened"); sessionStorage.setItem("opened", "1") } catch {}
+  if (seen || still.matches) return;
+  const root = document.documentElement; root.classList.add("opening", "arriving");
+  const el = make("open", `<canvas></canvas><p>${chars(left)}</p><p>${chars(right)}</p><div class="cube any">${SPELL.map(([c]) => `<i class="${c ? "is-" + c : "dot"}">${c}</i>`).join("")}</div><p>0%</p><p>Skip</p>`);
+  const cv = el.firstChild, cube = el.querySelector(".cube"), pct = el.querySelectorAll("p")[2];
+  const q = quad(cv, LENS, ["res", "pic", "k", "calm", "t"]);
+  const ready = []; let done = 0, skip = false; const total = stills.length + extra.length;
+  stills.forEach((s, i) => local(s).then(u => { const m = new Image(); m.src = u; return m.decode().then(() => ready[i] = m) }).catch(() => {}).finally(() => done++));
+  extra.forEach(s => local(s).finally(() => done++));
+  const quit = () => skip = true;
+  addEventListener("pointerdown", quit, { once: true }); addEventListener("keydown", quit, { once: true });
+  await Promise.race([document.fonts?.load("800 20px Anybody", "nilumov").catch(() => {}), wait(700)]);
+  // One letter for each picture; the loading screen lasts at least as long as the name.
+  const CUT = 430, MIN = CUT * SPELL.length, turns = spell(cube, CUT), t0 = performance.now(), DPR = Math.min(devicePixelRatio, 1.25);
+  let held = null; if (q) q.texture();
+  const paint = (img, k, calm, w, h, t) => {
+    if (!q || !img) return;
+    const { gl, U } = q; q.size(Math.round(w * DPR), Math.round(h * DPR));
+    if (held !== img) { try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); held = img } catch { return } }
+    gl.uniform2f(U.res, cv.width, cv.height); gl.uniform2f(U.pic, img.naturalWidth, img.naturalHeight);
+    gl.uniform1f(U.k, k); gl.uniform1f(U.calm, calm); gl.uniform1f(U.t, t);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  let beat = 0;
+  await new Promise(end => {
+    const tick = now => {
+      const t = Math.max(0, now - t0), p = skip ? 1 : t > 6000 ? 1 : Math.min(done / total, t / MIN);
+      const list = ready.filter(Boolean), n = Math.max(0, Math.floor(t / CUT));
+      if (list.length) { const x = Math.max(0, t % CUT) / CUT; paint(list[(n + 1) % list.length], 1 - (1 - x) ** 2, 0, innerWidth, innerHeight, t) }
+      pct.textContent = Math.round(p * 100) + "%";
+      // Leave only as a letter lands, so no turn is cut in half.
+      const b = Math.floor((turns[0].currentTime || 0) / CUT), landed = b > beat; beat = b;
+      if (p >= 1 && (skip || landed)) end(); else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  removeEventListener("pointerdown", quit); removeEventListener("keydown", quit);
+  // The lens relaxes on the first film, then the picture shrinks into its frame.
+  const first = ready[0] || ready.find(Boolean), to = target(), W = innerWidth, H = innerHeight, ms = skip ? 500 : 1000, s0 = performance.now();
+  el.classList.add("out"); if (skip) el.classList.add("cut"); else turns.forEach((a, k) => { if (k !== (beat - 1) % SPELL.length) a.cancel() });
+  root.classList.remove("opening");
+  if (q && first) await new Promise(end => {
+    const go = now => {
+      const x = Math.min(1, Math.max(0, now - s0) / ms), e = x < .5 ? 8 * x ** 4 : 1 - ((-2 * x + 2) ** 4) / 2, mix = (a, b) => a + (b - a) * e;
+      const w = mix(W, to.width), h = mix(H, to.height);
+      cv.style.cssText = `left:${mix(0, to.left)}px;top:${mix(0, to.top)}px;width:${w}px;height:${h}px`;
+      paint(first, .6 + .4 * x, Math.min(1, x * 2.2), w, h, now);
+      if (x < 1) requestAnimationFrame(go); else end();
+    };
+    requestAnimationFrame(go);
+  });
+  await Promise.race([land(), wait(400)]);
+  el.remove(); root.classList.remove("arriving");
+}
+
+window.FX = { local, quad, chars, roll, ghost, inOut, wait, opening };
+}

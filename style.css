@@ -1,0 +1,415 @@
+@property --grade { syntax: "<color>"; inherits: true; initial-value: #7fb0ff }
+:root { color-scheme: dark; --grade: #7fb0ff; --bg: #050505; --ink: #f4f2ee; --dim: #9b9892; --line: #ffffff2e; --guide: #ffffff33; --pad: clamp(16px, 2vw, 28px); --ease: cubic-bezier(.2,.8,.2,1); --soft: cubic-bezier(.16,1,.3,1); --turn: cubic-bezier(.76,0,.24,1); --draw: cubic-bezier(0,.55,.45,1); --back: cubic-bezier(.87,0,.13,1); transition: --grade .6s }
+* { box-sizing: border-box; min-width: 0 }
+[hidden] { display: none !important }
+html { background: var(--bg) }
+html.snap { scroll-snap-type: y proximity }
+body { margin: 0; transition: background-color .7s; background: var(--bg); color: var(--ink); font: 400 13px/1.5 "Martian Mono", ui-monospace, Menlo, monospace; font-stretch: 87%; overflow-x: clip }
+body[data-view=contact] { --bg: var(--grade); --ink: #050505; --dim: #050505; --line: #050505 }
+a { color: inherit; text-decoration: none }
+button { font: inherit; font-stretch: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer }
+:focus-visible { outline: 2px solid var(--grade); outline-offset: 4px }
+body[data-view=contact] :focus-visible { outline-color: #050505 }
+h1:focus { outline: none }
+.any { font-family: Anybody, "Arial Black", sans-serif; font-weight: 800; font-stretch: normal; font-variation-settings: "wdth" var(--w, 150); line-height: .9; white-space: nowrap; margin: 0 }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.skip { position: fixed; left: var(--pad); top: -60px; z-index: 30; background: var(--ink); color: var(--bg); padding: 10px 14px }
+.skip:focus { top: 10px }
+
+header { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; justify-content: space-between; padding: 6px var(--pad); color: #fff; mix-blend-mode: difference }
+[data-view=contact] header { mix-blend-mode: normal; color: var(--ink) }
+:is(#brand, [data-i=brand]) svg { width: 104px; fill: currentColor; display: block }
+[data-view=contact] :is(#brand, [data-i=brand]) use { fill: currentColor }
+:is(header, .lit.top) a { display: inline-flex; align-items: center; min-height: 44px }
+:is(header, .lit.top) nav { display: flex; gap: clamp(22px, 5vw, 72px) }
+:is(header, .lit.top) span { overflow: clip; line-height: 1.5 }
+:is(header, .lit.top) b { display: inline-block; font-weight: inherit; position: relative; transition: transform .45s var(--ease) }
+:is(header, .lit.top) b::after { content: attr(data-t) / ""; position: absolute; left: 0; top: 100% }
+[data-view=home] header a:hover b { transform: translateY(-100%) }
+#brand { transition: opacity .4s } :is(#brand, [data-i=brand]) { --in: 6px -8px }
+/* Small brackets draw themselves around a link from its corners, and stay on the page you are on */
+.bx { position: relative }
+.bx::before { content: ""; position: absolute; inset: var(--in, 7px -9px); pointer-events: none; --l: linear-gradient(currentColor 0 0); background: var(--l) 0 0, var(--l) 0 0, var(--l) 100% 0, var(--l) 100% 0, var(--l) 0 100%, var(--l) 0 100%, var(--l) 100% 100%, var(--l) 100% 100%; background-repeat: no-repeat; background-size: 0 1px, 1px 0, 0 1px, 1px 0, 0 1px, 1px 0, 0 1px, 1px 0; transition: background-size 1s var(--back), scale .35s }
+.bx:is(:focus-visible, [aria-current], .hot)::before { background-size: 6px 1px, 1px 6px, 6px 1px, 1px 6px, 6px 1px, 1px 6px, 6px 1px, 1px 6px; transition: background-size 1.5s var(--soft), scale .35s }
+@media (hover: hover) { .bx:hover::before { background-size: 6px 1px, 1px 6px, 6px 1px, 1px 6px, 6px 1px, 1px 6px, 6px 1px, 1px 6px; transition: background-size 1.5s var(--soft), scale .35s } }
+.bx:active::before { scale: .9 }
+[data-view=home] header .bx::before { background-size: 0 1px, 1px 0, 0 1px, 1px 0, 0 1px, 1px 0, 0 1px, 1px 0 }
+/* Shade behind the menu, so it stays readable over bright stills. Invisible on the black page. */
+:is(#v-project, #v-work, #v-archive)::after { content: ""; position: fixed; inset: 0 0 auto; height: 104px; z-index: 7; pointer-events: none; background: linear-gradient(#000d, #000a 45%, #0000) }
+#v-archive::after { height: 120px; background: linear-gradient(#050505 30%, #050505d0 55%, #05050500) }
+
+/* Home: one sticky stage, scrolled by a tall track */
+.track { position: relative }
+.track > b { position: absolute; left: 0; width: 1px; height: 100svh; scroll-snap-align: start }
+.stage { position: sticky; top: 0; height: 100svh; overflow: clip; --gy: 63svh; --gw: min(54vw, 96svh); --gh: calc(var(--gw) / 2.39) }
+/* White field holding the logo; it lifts as you scroll */
+.mark { position: absolute; inset: 0 0 auto; height: calc(var(--gy) - var(--gh) * .22); margin: 0; background: #fff; color: #000; display: grid; place-items: center; padding: 50px var(--pad) calc(var(--gh) * .28 + 26px); will-change: transform }
+.mark svg { height: 100%; max-width: 100%; min-height: 0; fill: currentColor; overflow: visible }
+.stack, .gate { position: absolute; left: 50%; top: var(--gy); width: var(--gw); height: var(--gh); translate: -50% -50% }
+.stack a { position: absolute; inset: 0; overflow: hidden; background: #111; will-change: transform, opacity }
+.stack video, .stack img { width: 100%; height: 100%; object-fit: cover; display: block }
+.stack img { position: absolute; inset: 0; z-index: -1 }
+[data-look=log] .stack :is(video, img) { filter: saturate(.32) contrast(.55) brightness(1.45) }
+.gate { pointer-events: none; inset-inline-start: 50% }
+.gate i { position: absolute; width: 22px; height: 22px; border: solid var(--grade); border-width: 2px 0 0 2px; left: -16px; top: -16px }
+.gate i:nth-child(2) { left: auto; right: -16px; rotate: 90deg }
+.gate i:nth-child(3) { left: auto; right: -16px; top: auto; bottom: -16px; rotate: 180deg }
+.gate i:nth-child(4) { top: auto; bottom: -16px; rotate: 270deg }
+/* Corners on the other pages: two thin arms each, drawn out from the corner */
+.rim { position: absolute; pointer-events: none; color: var(--grade); --off: -16px; --arm: 20px }
+.rim i { position: absolute; width: var(--arm); height: var(--arm); left: var(--off); top: var(--off) }
+.rim i:nth-child(2) { left: auto; right: var(--off); rotate: 90deg }
+.rim i:nth-child(3) { left: auto; right: var(--off); top: auto; bottom: var(--off); rotate: 180deg }
+.rim i:nth-child(4) { top: auto; bottom: var(--off); rotate: 270deg }
+.rim i::before, .rim i::after { content: ""; position: absolute; left: 0; top: 0; background: currentColor; transform-origin: 0 0 }
+.rim i::before { width: 100%; height: var(--thick, 1px) } .rim i::after { width: var(--thick, 1px); height: 100% }
+.now { position: absolute; left: var(--pad); bottom: 58px; transform-origin: 0 100%; pointer-events: none }
+.slate { position: absolute; inset: auto var(--pad) 18px; display: grid; grid-template-columns: 1fr 1fr 1fr; pointer-events: none }
+.slate > span:nth-child(2) { text-align: center }
+.slate > span:nth-child(3) { text-align: right }
+.ruler { position: absolute; left: var(--pad); top: var(--gy); translate: 0 -50%; display: grid; gap: 5px; mix-blend-mode: difference }
+.ruler i { height: 2px; width: 44px; background: var(--ink); transform-origin: 0 50%; scale: .3 1; opacity: .35 }
+.looks { position: absolute; right: var(--pad); top: var(--gy); translate: 0 -50%; display: grid; justify-items: end }
+.looks button { display: flex; align-items: center; gap: 10px; min-height: 34px }
+.looks button::after { content: ""; width: 13px; height: 13px; border: 2px solid currentColor }
+.looks [aria-pressed=true]::after { background: var(--grade); border-color: var(--grade) }
+[data-look=film] .stack :is(video, img) { filter: sepia(.42) contrast(1.2) saturate(.7) brightness(1.08) }
+[data-look=film] .stack { animation: weave .5s steps(1) infinite }
+[data-look=film] body[data-view=home] .grain { opacity: .2 }
+@keyframes weave { 0% { transform: none } 20% { transform: translate(1px, -2px) } 40% { transform: translate(-1px, 1px) } 60% { transform: translate(2px, 1px) rotate(.08deg) } 80% { transform: translate(0, 2px) } }
+
+/* Archive */
+#v-archive { position: relative; isolation: isolate; min-height: 100svh; padding: clamp(84px, 13svh, 130px) 0 150px }
+.tv { position: fixed; inset: 0; z-index: -1 }
+.tv canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.tv .rim { --off: 0px; --arm: 40px }
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--guide) }
+.tv.plain :is(.rim, .wires) { display: none }
+.rows { list-style: none; margin: 0; padding: 0 }
+.rows a { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) 20em 5em; align-items: center; padding: 5px var(--pad); min-height: 48px; transition: color .8s }
+.rows span:last-child { text-align: right }
+.rows strong { font-size: clamp(25px, 4.3vw, 62px); --w: 70; line-height: 1.02; transition: font-variation-settings .45s var(--ease), color .3s }
+.rows .off { color: #6a6864 }
+.rows .on strong { --w: var(--on, 128); color: var(--grade) }
+.rows .on span { color: var(--grade) }
+/* Bars run in from both edges of the window and turn the number and the time over */
+.end b { position: relative; isolation: isolate; display: inline-block; font-weight: inherit; padding: 4px 8px 4px var(--pad); margin-left: calc(-1 * var(--pad)) }
+.end:last-child b { padding: 4px var(--pad) 4px 8px; margin: 0 calc(-1 * var(--pad)) 0 0 }
+.end b::after { content: ""; position: absolute; inset: 0; background: #fff; mix-blend-mode: difference; transform: scaleX(0); transform-origin: 0 50%; transition: transform 1s var(--soft) }
+.end:last-child b::after { transform-origin: 100% 50% }
+.rows .on .end { color: #fff }
+.rows a:focus-visible .end b::after { transform: none }
+@media (hover: hover) { .rows a:hover .end b::after { transform: none } }
+@media (hover: none) { .rows .on .end b::after { transform: none } }
+.filters { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 2vw, 32px); padding: 34px var(--pad) 10px; background: linear-gradient(#05050500, #050505 45%) }
+.filters button { position: relative; flex: none; min-height: 32px; color: var(--dim); transition: color .3s }
+.filters button:is(:hover, :focus-visible, [aria-pressed=true]) { color: var(--ink) }
+.filters span { margin-left: .35em }
+.filters i { display: inline-block; font-style: normal; transition: translate .5s var(--soft) }
+.filters button:is(:hover, [aria-pressed=true]) i { translate: 3px } .filters button:is(:hover, [aria-pressed=true]) i:first-child { translate: -3px }
+.filters em { position: absolute; left: -11px; top: 50%; width: 5px; height: 5px; margin-top: -3px; border-radius: 50%; background: var(--grade); opacity: 0 }
+.filters button:is(:hover, [aria-pressed=true]) em { opacity: 1; animation: pulse 1.4s ease-in-out infinite }
+@keyframes pulse { 50% { opacity: .25 } }
+
+/* All work */
+#v-work { padding: clamp(84px, 13svh, 130px) var(--pad) 110px }
+.posts { list-style: none; margin: 0; padding: clamp(34px, 5vw, 70px) 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: clamp(44px, 5vw, 76px) clamp(16px, 2vw, 28px) }
+.posts a { display: block }
+.pic { position: relative; aspect-ratio: 2.39; transition: opacity .5s, filter .5s; overflow: hidden; background: var(--g); color: #050505; container-type: inline-size }
+.pic img, .pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
+.pic :is(img, video) { transition: scale .9s var(--ease) }
+.pic b { position: absolute; left: 14px; right: 14px; bottom: 12px; font-size: 10.5cqw; --w: 90; white-space: normal; overflow-wrap: anywhere }
+.posts h2 { font-size: clamp(21px, 1.9vw, 28px); --w: 84; line-height: 1.05; white-space: normal; overflow-wrap: anywhere; padding-top: 14px; transition: font-variation-settings .45s var(--ease) }
+.posts p { margin: 0 }
+.posts .meta { color: var(--dim); padding-top: 8px }
+.meta i { display: inline-block; width: 14px }
+.posts .cap { white-space: pre-line; font-size: 14px; line-height: 1.6; padding-top: 12px; max-width: 46ch }
+.posts .go { padding-top: 12px; text-decoration: underline; text-underline-offset: 5px }
+.posts a:is(:hover, :focus-visible) :is(h2, .go) { color: var(--g) }
+.posts a:is(:hover, :focus-visible) h2 { --w: 112 }
+@media (hover: hover) { .posts a:hover :is(img, video) { scale: 1.1 } .posts:has(a:hover) a:not(:hover) .pic { opacity: .5; filter: grayscale(1) } }
+
+/* Project */
+#v-project { position: relative; overflow: clip; padding: 74px 0 0 }
+.screen { position: relative; width: min(calc(100% - 2 * var(--pad) - 32px), calc((100svh - 260px) * 2.39)); min-width: min(620px, calc(100% - 2 * var(--pad) - 32px)); aspect-ratio: 2.39; margin: 16px auto 0 }
+.screen .rim, .pair .rim { inset: 0; --off: -2px; --arm: 40px; --thick: 2px }
+/* Guide lines run from the film to the edges of the window */
+.rails { position: absolute; inset: 0; pointer-events: none }
+.rails i { position: absolute; background: var(--guide); left: 50%; translate: -50%; width: 100vw; height: 1px; top: 0 }
+.rails i:nth-child(2) { top: 100% }
+.rails i:nth-child(n+3) { left: 0; translate: none; width: 1px; top: -200px; height: calc(100% + 246px); mask: linear-gradient(#000 calc(100% - 46px), #0000) }
+.rails i:nth-child(4) { left: 100% }
+.screen video, .screen iframe { width: 100%; height: 100%; border: 0; object-fit: cover; display: block; background: #000 }
+.screen.wide { aspect-ratio: 16/9; width: min(calc(100% - 2 * var(--pad) - 32px), calc((100svh - 200px) * 1.7778)) }
+/* Films that are not widescreen keep their own shape */
+.screen.shaped { aspect-ratio: var(--ar); width: min(calc(100% - 2 * var(--pad) - 32px), calc((100svh - 200px) * var(--ar))); min-width: 0 }
+.playbig { position: absolute; inset: 0; width: 100%; display: grid; place-items: end start }
+.playbig b { background: var(--grade); color: #050505; padding: 15px 24px; font-weight: 600 }
+.playbig:hover b { background: var(--ink) }
+.blocked { position: absolute; inset: 0; background: #0b0b0b; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 16px; text-align: center }
+.blocked a, .out { text-decoration: underline; text-underline-offset: 5px }
+.bar { width: min(100% - 2 * var(--pad), 1240px); margin: 28px auto 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: clamp(14px, 3vw, 36px); align-items: center }
+.bar button { min-width: 44px; text-align: left }
+.scrub { position: relative; height: 44px; display: flex; align-items: center; justify-content: space-between }
+.scrub i { width: 1px; height: 12px; background: var(--ink); opacity: calc(.35 + .65 * var(--n, 0)); scale: 1 calc(1 + 1.3 * var(--n, 0)) }
+.scrub i.on { background: var(--grade); opacity: calc(.75 + .25 * var(--n, 0)) }
+.tc { position: absolute; left: 0; top: 100%; margin-top: -4px; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; pointer-events: none }
+.scrub input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.scrub:focus-within { outline: 2px solid var(--grade) }
+.ptitle { padding: clamp(40px, 7vw, 90px) var(--pad) 0 }
+.info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 36px clamp(24px, 6vw, 90px); padding: 34px var(--pad) clamp(56px, 8vw, 110px) }
+.info p { white-space: pre-line; margin: 0 0 14px; font-size: 15px; line-height: 1.65; max-width: 46ch }
+.info dl { margin: 0; columns: 2; column-gap: 40px }
+.info dl div { break-inside: avoid; padding-bottom: 16px }
+dt { color: var(--dim) } dd { margin: 0; font-size: 15px }
+.stills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px }
+.shot { display: block; width: 100%; overflow: hidden }
+.shot img { width: 100%; display: block; aspect-ratio: 2.39; object-fit: cover; transition: scale .35s ease-out, filter .25s }
+.shot:focus-visible { outline-offset: -3px } .shot:focus-visible img { scale: 1.05 }
+@media (hover: hover) { .shot:hover img { scale: 1.05; filter: contrast(1.05) } }
+/* An opened still */
+.gallery { position: fixed; inset: 0; z-index: 35; background: #000000b8; backdrop-filter: blur(5px); animation: come .8s both }
+.gallery img { position: fixed; object-fit: cover; display: block }
+.gallery p { position: absolute; left: 0; right: 0; top: 14px; margin: 0; display: flex; justify-content: center; gap: 22px; line-height: 44px }
+.gallery .n { position: relative }
+.gallery div { position: absolute; inset: auto 0 26px; display: flex; justify-content: center; gap: clamp(30px, 6vw, 90px) }
+.gallery button { min-width: 44px; animation: focus-in .7s both .55s } .gallery button:nth-child(2) { animation-delay: .75s } .gallery button:nth-child(3) { animation-delay: .95s }
+.gallery p { animation: focus-in .7s both .45s }
+@keyframes focus-in { from { opacity: 0; filter: blur(5px) } }
+.gallery.bye { animation: gone .8s both } .gallery.bye :is(p, div) { opacity: 0; transition: opacity .25s }
+.pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(4px, 7vw, 104px); margin: clamp(64px, 9vw, 130px) calc(2 * var(--pad)) calc(2 * var(--pad)) }
+.pair::before, .pair::after { content: ""; position: absolute; top: -46px; bottom: calc(-2 * var(--pad)); width: 1px; left: 0; background: linear-gradient(#0000, var(--guide) 46px) }
+.pair::after { left: auto; right: 0 }
+.half { position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; min-height: clamp(280px, 62svh, 620px); padding: var(--pad); background: #000 }
+.half img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .25; transition: opacity .45s }
+.half::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(#0000, #000a) }
+.half:is(:hover, :focus-visible) img { opacity: 1 }
+.half span { position: relative; z-index: 1; display: block }
+.half > span:first-of-type { padding-bottom: 10px }
+.half .wd, .half .ch { display: inline-block }
+.next { text-align: right }
+.pair .rim { z-index: 1 }
+
+/* Contact: the whole page takes the grade of the last film on screen */
+#v-contact { position: relative; min-height: 100svh }
+#v-contact, .lit { display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 27vw, 400px); grid-template-rows: minmax(90px, 1fr) auto minmax(150px, .9fr) }
+.hello { position: relative; grid-column: 1; grid-row: 2; padding: clamp(26px, 4vw, 56px) var(--pad) 22px }
+.hello::before, .hello::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: currentColor; top: 0; transform-origin: 0 0 }
+.hello::after { top: auto; bottom: 0; transform-origin: 100% 0 }
+.hello h1 { white-space: normal }
+.ways { display: flex; flex-wrap: wrap; gap: 12px clamp(26px, 5vw, 80px); padding-top: clamp(28px, 4vw, 54px) }
+.ways .bx { --in: -5px -10px } .ways button.bx { --in: 5px -10px } .ways :is(#reel, [data-i=reel]) { --in: -5px -10px; min-height: 0; align-self: flex-start; text-align: left; font-size: 15px }
+.ways a, .ways p { margin: 0; min-height: 44px; font-size: 15px }
+.ways small { display: block; font-size: 13px }
+.ways b { font-weight: 700 }
+.where { grid-column: 1; grid-row: 1; align-self: end; padding: 90px var(--pad) 14px }
+.reel { grid-column: 2; grid-row: 1 / 4; border-left: 2px solid; display: flex; flex-direction: column; padding-top: 58px }
+.reel ul { flex: 1; min-height: 210px; list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-block: 2px solid }
+.reel li { flex: 0 0 100%; scroll-snap-align: start }
+.reel img { width: 100%; height: 100%; object-fit: cover; display: block }
+.reel div { display: flex; justify-content: space-between; align-items: center; padding: 6px var(--pad) }
+.reel button { min-width: 44px } .reel li { overflow: hidden } :is(#count, [data-i=count]) { position: relative }
+.band { grid-column: 1; grid-row: 3; overflow: hidden; display: grid; align-content: center; padding: 20px 0; background: #050505; color: var(--grade) }
+.band .run { position: relative; transition: scale 3s var(--ease); display: flex; width: max-content; animation: run 60s linear infinite }
+.band svg { height: clamp(120px, 21svh, 230px); padding-right: 34px; fill: currentColor; box-sizing: content-box }
+@media (hover: hover) { #v-contact:has(> .band:hover) .run { scale: 1 1.15 } }
+/* Showreel footage that follows the mouse: above the page's colours and pictures, below its text */
+.follow { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none }
+.follow > * { position: absolute; left: 0; top: 0; width: clamp(220px, 27vw, 420px); aspect-ratio: 2.39; opacity: 0; transition: opacity .2s }
+.hole video { width: 100%; height: 100%; object-fit: cover; display: block }
+.on > .follow > :nth-child(1) { opacity: .1 } .on > .follow > :nth-child(2) { opacity: .2 } .on > .follow > :nth-child(3) { opacity: .3 } .on > .follow > :nth-child(4) { opacity: .5 } .on > .follow > .hole { opacity: 1 }
+#v-contact > .where, #v-contact > .hello :is(h1, .ways), #v-contact > .reel div, #v-contact .run { position: relative; z-index: 2 }
+.lit { position: absolute; inset: 0; z-index: 3; color: #fff; pointer-events: none; visibility: hidden; clip-path: inset(50%) }
+.lit.top { position: fixed; inset: 0 0 auto; z-index: 11; justify-content: space-between; display: flex; padding: 6px var(--pad) }
+.on > .lit { visibility: visible }
+.lit .hello::before, .lit .hello::after, .lit ul { visibility: hidden } .lit .band { background: none; color: #fff } .lit .reel, .lit ul { border-color: #0000 }
+#v-contact[data-cur] { cursor: pointer }
+.go-out :is(.follow, .lit) { opacity: 0 !important; transition: opacity .2s; animation: none !important }
+
+/* Showreel: opens out of the band over the whole page */
+.showreel { position: fixed; inset: 0; z-index: 35; color: #f4f2ee; background: #000; outline: none; animation: come .6s both }
+.showreel .frame { position: fixed; overflow: hidden; background: #000; cursor: pointer }
+.showreel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden } .showreel video.on { visibility: visible }
+.showreel p { position: absolute; left: 0; right: 0; top: 14px; margin: 0; display: flex; justify-content: center; gap: 22px; line-height: 44px }
+.showreel .n { position: relative; min-width: 5ch }
+.showreel > a { position: absolute; left: var(--pad); bottom: 28px; max-width: 34vw; font-size: clamp(19px, 2vw, 32px); line-height: 44px; white-space: nowrap }
+.showreel .ctl { position: absolute; left: 50%; bottom: 28px; translate: -50%; display: flex; gap: clamp(30px, 5vw, 80px) } .showreel .ctl button { min-width: 48px; min-height: 44px }
+.cuts { position: absolute; right: var(--pad); bottom: 28px; display: flex; gap: 6px; width: min(26vw, 340px) }
+.cuts button { flex: 1; min-height: 44px; display: grid; align-items: center; background: linear-gradient(#fff5 0 0) center/100% 2px no-repeat; transition: background-size .35s }
+.cuts i { height: 2px; background: #fff; transform-origin: 0 0; scale: 0 1; pointer-events: none }
+@media (hover: hover) { .cuts button:hover { background-size: 100% 10px } }
+body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
+.showreel :is(p, a, .ctl, .cuts) { animation: focus-in .7s both .75s }
+.showreel.bye { animation: gone .7s both .15s } .showreel.bye :is(p, a, .ctl, .cuts), .in-reel .showreel :is(p, a, .ctl, .cuts) { opacity: 0; animation: none; transition: opacity .25s }
+.in-reel .fly { z-index: 37 } .in-reel .guides i { z-index: 36 }
+@media (max-width: 1000px) {
+  .showreel > a { left: 0; right: 0; bottom: 128px; max-width: none; text-align: center; font-size: min(24px, 4.9vw) }
+  .cuts { left: var(--pad); width: auto; bottom: 82px }
+}
+/* A phone on its side: the picture takes the whole height */
+@media (max-height: 480px) {
+  .showreel :is(p, .cuts), .showreel > a { display: none }
+  .showreel .ctl { bottom: 8px; text-shadow: 0 0 6px #000 }
+}
+@keyframes run { to { transform: translateX(-50%) } }
+
+@media (max-width: 760px), (max-aspect-ratio: 1) {
+  .stage { --gw: calc(100vw - 2 * var(--pad) - 20px); --gh: min(calc(var(--gw) / 1.5), 40svh) }
+  .stage { --gy: 56svh }
+  .ruler { top: auto; bottom: 128px; display: none }
+  .looks { top: auto; bottom: 46px; translate: none; display: flex; gap: 20px }
+  .looks button { min-height: 44px }
+  .now { bottom: 92px }
+  .rows a { grid-template-columns: 3.9em minmax(0, 1fr) auto; min-height: 54px }
+  .filters button { min-height: 44px }
+  .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 0 26px; padding-left: calc(var(--pad) + 6px) }
+  .rows span:nth-of-type(2) { display: none }
+  .rows strong { --w: 62; white-space: normal; overflow-wrap: anywhere }
+  .bar { grid-template-columns: 1fr 1fr 1fr }
+  .bar .scrub { grid-column: 1 / -1; grid-row: 1; margin-bottom: 14px }
+  .bar button:last-child { text-align: right }
+  .screen { aspect-ratio: 1.78 }
+  .pair { grid-template-columns: 1fr; gap: 12px }
+  .half { min-height: 34svh }
+  .info { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 400px) { header nav { gap: 15px } header .bx { --in: 8px -5px } }
+@media (max-width: 620px) {
+  .info dl { column-gap: 20px }
+  #v-contact, .lit { grid-template-columns: minmax(0, 1fr); grid-template-rows: none }
+  .where, .hello, .reel, .band { grid-column: 1; grid-row: auto }
+  .where:empty { padding-top: 60px }
+  .reel { border-left: 0; padding-top: 0 }
+  .reel ul { aspect-ratio: 1.6; flex: none; border-top: 0 }
+  .band { padding: 26px 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
+
+/* ── Motion ─────────────────────────────────────────────── */
+/* Letters rise into the line one after another and settle slowly; on the way out they fall together. */
+.wd { display: inline-block; white-space: nowrap; clip-path: inset(-.14em -.2em -.24em) }
+.ch { display: inline-block; animation: up 1.15s var(--soft) both; animation-delay: calc(var(--i) * 16ms) }
+.set .ch { animation: none }
+.was { position: absolute; inset: auto 0 0 0; white-space: nowrap; pointer-events: none }
+.slate > span { position: relative }
+.slate .was, .slate .wd { position: static } .slate span > .was { position: absolute }
+.was .ch, .go-out .ch { animation: down .44s var(--turn) both; animation-delay: 0s }
+.go-out .ch { animation-duration: .58s }
+@keyframes up { from { transform: translateY(175%) } }
+@keyframes down { from { transform: none } to { transform: translateY(135%) } }
+@keyframes lift { from { transform: translateY(26px); opacity: 0 } }
+@keyframes sink { to { transform: translateY(26px); opacity: 0 } }
+@keyframes gone { to { opacity: 0 } }
+@keyframes come { from { opacity: 0 } }
+@keyframes rise { from { translate: 0 34vh; opacity: 0 } }
+@keyframes line { from { transform: scaleX(0) } }
+@keyframes line-out { to { transform: scaleX(0) } }
+@keyframes wipe { from { clip-path: inset(0 0 100%) } to { clip-path: inset(0 0 -60%) } }
+@keyframes tick { from { height: 0 } }
+.rows li { animation: lift .9s var(--soft) both; animation-delay: calc(var(--i) * 45ms + 200ms) }
+.posts li { animation: lift 1.1s var(--soft) both; animation-delay: calc(var(--c) * 70ms) }
+.info p, .info dl div { animation: lift .9s var(--soft) both; animation-delay: calc(var(--i, 0) * 60ms) }
+.scrub i { animation: tick .6s var(--ease) both }
+.shot { animation: wipe 1.2s var(--soft) both } .shot + .shot { animation-delay: .12s }
+@keyframes arm-x { from { transform: scaleX(0) } } @keyframes arm-y { from { transform: scaleY(0) } }
+@keyframes arm-x-out { to { transform: scaleX(0) } } @keyframes arm-y-out { to { transform: scaleY(0) } }
+:is(.screen, .pair, .tv) .rim i::before { animation: arm-x 1.1s var(--draw) both } :is(.screen, .pair, .tv) .rim i::after { animation: arm-y 1.1s var(--draw) both }
+.rim.rv:not(.in) i::before, .rim.rv:not(.in) i::after { animation-play-state: paused }
+.rv:not(.in), .rv:not(.in) * { animation-play-state: paused }
+
+/* Leaving: everything but the carried clip goes */
+.carried { opacity: 0 !important; animation: none !important; transition: none !important }
+.go-out { pointer-events: none }
+.go-out .stack a:not(.carried) { animation: gone .4s ease both } .go-out .stack a:nth-child(3n+1) { animation-delay: .08s } .go-out .stack a:nth-child(3n) { animation-delay: .16s }
+.go-out .mark { animation: up-out .58s var(--turn) both }
+.go-out .ruler { animation: left-out .58s var(--turn) both }
+.go-out .looks { animation: right-out .58s var(--turn) both }
+.go-out .stage .gate { animation: tight .4s var(--turn) both }
+.go-out .rim i::before { animation: arm-x-out .45s var(--turn) both } .go-out .rim i::after { animation: arm-y-out .45s var(--turn) both }
+.go-out .wires { animation: gone .45s both }
+@keyframes up-out { to { translate: 0 -101% } }
+@keyframes tight { to { transform: scale(.88); opacity: 0 } }
+@keyframes loose { from { transform: scale(1.14); opacity: 0 } }
+@keyframes left-out { to { transform: translateX(-90px); opacity: 0 } }
+@keyframes right-out { to { transform: translateX(90px); opacity: 0 } }
+.go-out .rows li { animation: sink .5s var(--turn) both; animation-delay: calc(var(--i) * 10ms) }
+.go-out .filters { animation: gone .5s both }
+.go-out .posts li { animation: sink .5s var(--turn) both; animation-delay: calc(var(--c) * 30ms); animation-play-state: running }
+.go-out .posts li:has(.carried) { animation: none }
+.go-out .posts li:has(.carried) :is(h2, p) { animation: gone .4s both }
+.go-out :is(.bar, .info, .stills, .rails, .screen:not(.carried), .half:not(.carried)) { animation: gone .42s both; animation-play-state: running }
+.go-out :is(.ways, .where) { animation: sink .5s var(--turn) both }
+.go-out .hello::before, .go-out .hello::after { animation: line-out .56s var(--turn) both }
+.go-out :is(.band, .reel) { animation: gone .5s both } .go-out .reel:has(.carried) { animation: none } .go-out .reel:has(.carried) div { animation: gone .4s both }
+
+/* Arriving: the page builds around the clip */
+.go-in .stack a:not(.carried, .landed) { animation: rise 1.25s var(--soft) both; animation-delay: calc(var(--n, 0) * 60ms + 120ms) }
+.go-in .mark { animation: down-in 1.1s var(--soft) both .15s }
+.go-in .ruler { animation: left-in 1s var(--soft) both .35s }
+.go-in .looks { animation: right-in 1s var(--soft) both .35s }
+.go-in .stage .gate { animation: loose .8s var(--soft) both .75s }
+@keyframes down-in { from { translate: 0 -101% } }
+@keyframes left-in { from { transform: translateX(-90px); opacity: 0 } }
+@keyframes right-in { from { transform: translateX(90px); opacity: 0 } }
+.go-in .wires { animation: come 1.2s both .5s } .go-in .tv .rim i::before, .go-in .tv .rim i::after { animation-delay: .7s }
+.go-in .filters { animation: lift .9s var(--soft) both .6s }
+.go-in :is(.ways, .where) { animation: lift 1s var(--soft) both .55s }
+.go-in .hello::before, .go-in .hello::after { animation: line 1.1s var(--turn) both .1s }
+.go-in .band { animation: lift 1.1s var(--soft) both .4s }
+/* The film's own page waits for the film to land */
+.flying #v-project :is(.ch, .bar, .scrub i, .info p, .info dl div), .flying #v-project .rim i::before, .flying #v-project .rim i::after { animation-play-state: paused }
+.flying #v-project .rails { opacity: 0 }
+
+.grain { position: fixed; inset: -90px; z-index: 15; pointer-events: none; opacity: .055; animation: grain .6s steps(1) infinite }
+@keyframes grain { 0% { transform: none } 16% { transform: translate(40px, -60px) } 33% { transform: translate(-70px, 30px) } 50% { transform: translate(60px, 70px) } 66% { transform: translate(-30px, -80px) } 83% { transform: translate(80px, 10px) } }
+
+.has-cur, .has-cur * { cursor: none !important }
+/* A thin ring that inverts what is under it. Over anything clickable it fills and tightens; over a film it becomes a word. */
+.cur { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; width: 0; height: 0; opacity: 0; mix-blend-mode: difference; color: #fff; transition: opacity .3s }
+.cur b { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #fff; background: #fff0; transition: scale .5s ease-in-out, background .5s ease-in-out, opacity 1s }
+.cur.dot b { background: #fff; scale: .65 }
+.cur.say b { opacity: 0; transition-duration: .5s, .5s, .3s }
+.cur.home :is(b, p), .cur:not(.home) u { display: none }
+.cur u { position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; text-decoration: none; color: transparent; border: 5px solid #fff; scale: .26; transition: scale .35s var(--ease), background .2s, border-width .2s }
+.cur.dot u { background: #fff; scale: .15 }
+.cur.say { mix-blend-mode: normal }
+.cur.say u { background: var(--grade); color: #050505; border-width: 0; scale: .74 }
+.cur.press u { scale: .68 }
+.cur p { position: absolute; left: 0; bottom: 2px; margin: 0; text-shadow: 0 0 5px #000b; font-size: 12px; line-height: 1.5; text-transform: uppercase; white-space: nowrap }
+.cur p .ch { animation-delay: calc(var(--i) * 45ms) } .cur .was .ch { animation-delay: 0s }
+
+.fly { position: fixed; z-index: 9; pointer-events: none; overflow: hidden; background: #000 }
+.fly img, .fly canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.guides i { position: fixed; z-index: 8; pointer-events: none; background: var(--guide); left: 0; top: 0; width: 100%; height: 1px; transform-origin: 0 0 }
+.guides i:nth-child(2) { transform-origin: 100% 0 }
+.guides i:nth-child(n+3) { width: 1px; height: 100% }
+.guides i:nth-child(4) { transform-origin: 0 100% }
+.stage > * { transition: opacity .35s }
+
+/* Nothing shows until the scripts have set the page up */
+.boot body > * { visibility: hidden }
+.stage :is(.ruler, .looks) { transition: transform 1s var(--soft), opacity .6s }
+.arriving .stage :is(.now, .slate) { opacity: 0 !important; transition: none }
+.arriving .ruler { transform: translateX(-90px); opacity: 0 }
+.arriving .looks { transform: translateX(90px); opacity: 0 }
+.opening { overflow: hidden }
+.open { position: fixed; inset: 0; z-index: 30; color: #fff }
+.open canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000 }
+.open p { position: absolute; margin: 0; left: var(--pad); top: 18px; transition: opacity .25s }
+.open p:nth-of-type(2) { left: auto; right: var(--pad) }
+.open p:nth-of-type(3) { top: auto; bottom: 18px }
+.open p:nth-of-type(4) { left: auto; right: var(--pad); top: auto; bottom: 18px }
+.cube { --f: clamp(64px, 6.6vw, 96px); --w: 128; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: var(--f); height: var(--f); font-size: calc(var(--f) * 1.08); line-height: 1; transition: opacity .25s }
+/* Soft shade, so white letters read over any still */
+.cube::before { content: ""; position: absolute; inset: -130%; background: radial-gradient(closest-side, #000b, #0009 35%, #0000); transition: opacity .3s } .open.out .cube::before { opacity: 0 }
+.cube i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; opacity: 0 }
+.cube .is-m { --w: 92; font-variation-settings: "wdth" var(--w) }
+.cube .dot::before { content: ""; width: .6em; aspect-ratio: 1; border-radius: 50%; background: currentColor }
+.open.out p, .open.cut .cube { opacity: 0 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
