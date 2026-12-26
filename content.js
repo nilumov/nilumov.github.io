@@ -19,6 +19,13 @@
 
    "showreel" plays full screen from the contact page. It runs the short clips of the
    projects you list, in that order. Leave the list empty and the showreel goes away.
+   A project can have its own showreel clip:  reel: "media/…mp4"
+
+   "pictures" are the ones that turn over on the contact page. Upright ones look best there:
+   behind the scenes photos would suit it well.
+
+   "opening" are the pictures that fill the screen while the site loads. Use big, sharp ones,
+   at least 1600 pixels wide.
 
    "work" is the All work page: every post, newest first, with its Instagram caption.
      link     where the post lives. Or  project: "slug"  to open one of the projects above
@@ -35,12 +42,15 @@ window.SITE = {
   headline: "Let’s make a film.",
   links: [
     ["Instagram", "@nilu.mov", "https://www.instagram.com/nilu.mov/"],
+    ["TikTok", "@nilu_mov", "https://www.tiktok.com/@nilu_mov"],   // placeholder: TikTok has no account by this name yet, so put the right one here
     ["YouTube", "niludotmov", "https://www.youtube.com/@nilumov"],
   ],
-  showreel: { length: "0:51", films: ["motor-city", "everest-documentary", "halo", "gtu-x", "anvith", "gtu-xii", "aau-2026", "junior-olympics"] },
+  showreel: { length: "0:49", films: ["motor-city", "everest-documentary", "halo", "gtu-x", "anvith", "gtu-xii", "aau-2026", "junior-olympics"] },
+  pictures: ["media/contact-junior-olympics-1.jpg", "media/contact-everest-documentary-1.jpg", "media/contact-motor-city-1.jpg", "media/contact-halo-1.jpg", "media/contact-gtu-x-1.jpg", "media/contact-junior-olympics-2.jpg", "media/contact-aau-2026-1.jpg", "media/contact-everest-documentary-2.jpg", "media/contact-anvith-1.jpg", "media/contact-gtu-xii-1.jpg", "media/contact-junior-olympics-3.jpg", "media/contact-halo-2.jpg", "media/contact-junior-olympics-4.jpg", "media/contact-aau-2026-2.jpg"],
+  opening: ["media/open-junior-olympics.jpg", "media/open-motor-city.jpg", "media/open-halo.jpg", "media/open-gtu-x.jpg", "media/open-aau-2026.jpg", "media/open-anvith.jpg", "media/open-gtu-xii.jpg"],
   projects: [
     { slug: "everest-documentary", title: "Everest Documentary", client: "", type: "Documentary", length: "11:43", grade: "#7fb0ff",
-      clip: "media/everest.mp4", still: "media/everest-1.jpg", stills: ["media/everest-2.jpg", "media/everest-3.jpg"], youtube: "ExH_tQEaua0" },
+      clip: "media/everest.mp4", reel: "media/everest-reel.mp4", still: "media/everest-1.jpg", stills: ["media/everest-2.jpg", "media/everest-3.jpg"], youtube: "ExH_tQEaua0" },
     { slug: "halo", title: "Halo", client: "", type: "Athlete film", length: "1:09", grade: "#ff6a4d",
       clip: "media/halo.mp4", still: "media/halo.jpg", film: "media/halo-film.mp4", watch: ["Instagram", "https://www.instagram.com/nilu.mov/reel/DbUTHjqsGid/"],
       stills: ["media/halo-2.jpg", "media/halo-3.jpg"], about: "whooo!!!" },

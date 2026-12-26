@@ -14,6 +14,7 @@ const root = document.documentElement;
 const GATE = `<div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
 let view = "home", last = 0, takeoff = null, stopView = () => {};
 const REEL = (S.showreel?.films || []).map(s => PG.find(p => p.slug === s)).filter(p => p?.clip);
+const reelClip = p => p.reel || p.clip, WIDE = 16 / 9;
 let reelNow = null; // the showreel clip on screen, while the showreel is open
 let carry = null, arrive = null; // the clip being carried between pages, and how the archive should receive it
 
@@ -314,8 +315,8 @@ function openProject(i) {
   const p = PG[i], nx = i < N ? P[(i + 1) % N] : PG[i + 1] || P[0], pv = i < N ? P[(i - 1 + N) % N] : i === N ? P[N - 1] : PG[i - 1], el = $("#v-project"), embed = embedUrl(p), site = p.youtube ? "YouTube" : "Vimeo";
   grade(i);
   el.innerHTML = `
-    <div class="screen${p.shape ? " shaped" : ""}"${p.shape ? ` style="--ar:${esc(p.shape)}"` : ""}${embed ? "" : ` data-cur="Pause"`}><video muted loop playsinline poster="${esc(p.still)}" src="${esc(p.film || p.clip)}"></video>${embed ? `<button class="playbig" id="film" data-cur="Play"><b>Play film, ${esc(p.length)}</b></button>` : ""}<div class="rails" aria-hidden="true"><i></i><i></i><i></i><i></i></div>${GATE}</div>
-    ${embed ? "" : `<div class="bar"><button id="pp" class="bx">Play</button><div class="scrub">${"<i></i>".repeat(innerWidth < 700 ? 50 : 100)}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in film"><span class="tc" aria-hidden="true"></span></div><button id="snd" class="bx">Unmute</button><button id="fs" class="bx">Fullscreen</button></div>`}
+    <div class="screen${p.shape ? " shaped" : p.film ? " wide" : ""}"${p.shape ? ` style="--ar:${esc(p.shape)}"` : ""}${embed ? "" : ` data-cur="Pause"`}><video muted loop playsinline poster="${esc(p.still)}" src="${esc(p.film || p.clip)}"></video>${embed ? `<button class="playbig" id="film" data-cur="Play"><b>Play film, ${esc(p.length)}</b></button>` : ""}<div class="rails" aria-hidden="true"><i></i><i></i><i></i><i></i></div>${GATE}</div>
+    ${embed ? "" : `<div class="bar"><button id="pp" class="bx">Play</button><div class="scrub">${"<i></i>".repeat(innerWidth < 700 ? 50 : 100)}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in film"><span class="tc" aria-hidden="true"></span></div><button id="snd" class="bx" aria-pressed="false"><span>Sound<i></i></span></button><button id="fs" class="bx">Fullscreen</button></div>`}
     <h1 class="any ptitle" tabindex="-1" aria-label="${esc(p.title)}"></h1>
     <div class="info rv"><div><p>${[p.client, p.type, p.length].filter(Boolean).map(esc).join("<br>")}</p>${p.about ? `<p>${esc(p.about)}</p>` : ""}${embed ? `<p><a class="out bx" href="${esc(outUrl(p))}" target="_blank" rel="noopener">Watch on ${site}</a></p>` : p.watch ? `<p><a class="out bx" href="${esc(p.watch[1])}" target="_blank" rel="noopener">Watch on ${esc(p.watch[0])}</a></p>` : ""}</div>
     ${p.credits ? `<dl>${p.credits.map(([r, n], j) => `<div style="--i:${j}"><dt>${esc(r)}</dt><dd>${esc(n)}</dd></div>`).join("")}</dl>` : ""}</div>
@@ -364,7 +365,7 @@ function openProject(i) {
     seek.addEventListener("input", () => { if (v.duration) v.currentTime = seek.value / 1000 * v.duration });
     const toggle = () => v.paused ? play(v) : v.pause();
     pp.addEventListener("click", toggle); v.addEventListener("click", toggle);
-    snd.addEventListener("click", () => { v.muted = !v.muted; snd.textContent = v.muted ? "Unmute" : "Mute"; if (!v.muted) play(v) });
+    snd.addEventListener("click", () => { v.muted = !v.muted; snd.setAttribute("aria-pressed", !v.muted); if (!v.muted) play(v) });
     $("#fs").addEventListener("click", () => { const r = v.requestFullscreen ? v.requestFullscreen() : v.webkitEnterFullscreen?.(); r?.catch?.(() => {}) });
   }
   return () => { removeEventListener("resize", size); if (onBlock) document.removeEventListener("securitypolicyviolation", onBlock); if (v !== carry) v.pause(); shut?.(); el.textContent = "" };
@@ -406,26 +407,31 @@ function openStill(p, k, shots) {
 
 /* ── Contact ──────────────────────────────────────────── */
 function openContact() {
-  const el = $("#v-contact"), pics = [...new Set([PG[last].still, ...P.flatMap(p => [p.still, ...(p.stills || [])])])];
+  const el = $("#v-contact"), own = S.pictures?.length ? S.pictures : [...new Set(P.flatMap(p => [p.still, ...(p.stills || [])]))];
+  // Start with a picture from the film you came from.
+  const first = Math.max(0, own.findIndex(s => s.includes(PG[last].slug))), pics = [...own.slice(first), ...own.slice(0, first)];
+  const SPEED = [21, 26, 18, 24, 20, 27]; // seconds each column of the bottom panel takes to come round
   const page = `
-    <p class="where" style="margin:0">${esc(S.location)}</p>
+    <div class="upper"><p class="where">${esc(S.location)}</p>${REEL.length ? `<button class="bx" id="reel">Showreel, ${esc(S.showreel.length)}</button>` : ""}</div>
     <div class="hello"><h1 class="any" tabindex="-1" aria-label="${esc(S.headline)}"></h1>
-      <div class="ways">${S.email ? `<a class="bx" href="mailto:${esc(S.email)}"><b>Email</b><small>${esc(S.email)}</small></a><button class="bx" id="copy">Copy email</button>` : `<p><b>Email</b><small>Add yours in content.js</small></p>`}
-      ${S.links.map(([n, h, u]) => `<a class="bx" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b><small>${esc(h)}</small></a>`).join("")}
-      ${REEL.length ? `<button class="bx" id="reel"><b>Showreel</b><small>Play, ${esc(S.showreel.length)}</small></button>` : ""}</div></div>
-    <div class="reel"><ul tabindex="0" aria-label="Stills">${pics.map(s => `<li><img src="${esc(s)}" alt=""></li>`).join("")}</ul><div><button class="bx" id="prev">Previous</button><span id="count">1 / ${pics.length}</span><button class="bx" id="nxt">Next</button></div></div>
-    <div class="band" aria-hidden="true"><div class="run">${`<svg viewBox="0 0 2358 1503"><use href="#logo"/></svg>`.repeat(12)}</div></div>`;
+      <div class="ways">${S.links.filter(l => l[2]).map(([n, h, u]) => `<a class="bx" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(n)}, ${esc(h)}">${esc(n)}</a>`).join("")}
+      ${S.email ? `<a class="bx" href="mailto:${esc(S.email)}">Email</a>` : `<p>Add your email in content.js</p>`}</div></div>
+    <div class="reel"><ul tabindex="0" aria-label="Pictures">${pics.map(s => `<li><img src="${esc(s)}" alt=""></li>`).join("")}</ul>
+      <div class="low"><div class="num"><button class="bx" id="prev" aria-label="Previous picture">Prev<i>ious</i></button><span id="count">1 / ${pics.length}</span><button class="bx" id="nxt" aria-label="Next picture">Next</button></div>
+        ${S.email ? `<div class="mail"><button class="bx" id="copy">Copy email</button><small>${esc(S.email).replace("@", "<wbr>@")}</small></div>` : ""}</div></div>
+    <div class="band" aria-hidden="true"><div class="deck">${SPEED.map(() => `<div class="col"><div class="run">${`<svg viewBox="0 0 2358 1503"><use href="#logo"/></svg>`.repeat(6)}</div></div>`).join("")}</div></div>
+    <div class="lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
   // With a mouse, a window of showreel footage follows the cursor over the whole page. Text inside it turns white:
   // that is a white copy of the page, laid out the same way and clipped to the window.
   const chased = REEL.length && !still.matches && matchMedia("(hover: hover) and (pointer: fine)").matches;
   const plain = s => s.replace(/ id="/g, ' data-i="');
-  el.innerHTML = page + (chased ? `<div class="follow" aria-hidden="true">${"<canvas></canvas>".repeat(4)}<div class="hole"></div></div><div class="lit" aria-hidden="true" inert>${plain(page)}</div><div class="lit top" aria-hidden="true" inert>${plain($("header").innerHTML)}</div>` : "");
+  el.innerHTML = page + (chased ? `<div class="follow" aria-hidden="true">${"<canvas></canvas>".repeat(4)}<div class="hole"><span>View showreel</span></div></div><div class="lit" aria-hidden="true" inert>${plain(page)}</div><div class="lit top" aria-hidden="true" inert>${plain($("header").innerHTML)}</div>` : "");
   const lit = $(".lit", el), litTop = $(".lit.top", el), over = lit && $("h1", lit);
   const ul = $("ul", el), h = $("h1", el), at = () => Math.round(ul.scrollLeft / ul.clientWidth);
   const size = () => {
     const w = h.clientWidth, words = S.headline.split(" ");
     // Break onto two lines only where one line would be small.
-    const cut = Math.ceil(words.length / 2), lines = words.length < 3 || fit(S.headline, w, 400) > 90 ? [S.headline] : [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+    const cut = Math.ceil(words.length / 2), lines = words.length < 3 || fit(S.headline, w, 400) > 54 ? [S.headline] : [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
     if (h.firstChild) h.classList.add("set"); // letters only roll in once
     let n = 14; h.innerHTML = lines.map(t => { const c = chars(t, n); n += t.length; return c }).join("<br>");
     h.style.fontSize = Math.min(...lines.map(t => fit(t, w, Math.max(90, innerHeight * .24)))) * .99 + "px";
@@ -442,55 +448,83 @@ function openContact() {
   ul.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); move(d) } });
   let told = 0; ul.addEventListener("scroll", () => { if (at() !== told) { told = at(); for (const c of $$("#count, [data-i=count]", el)) roll(c, `${told + 1} / ${pics.length}`) } }, { passive: true });
   // The pictures turn over by themselves, and hold still while the mouse or keyboard is on them.
-  const auto = still.matches ? 0 : setInterval(() => { if (!document.hidden && !reelNow && !root.classList.contains("go-out") && !$(".reel", el).matches(":hover, :focus-within")) move(1) }, 3600);
-  $("#copy")?.addEventListener("click", e => { const say = t => $$("#copy, [data-i=copy]", el).forEach(b => b.textContent = t); navigator.clipboard.writeText(S.email).then(() => say("Copied"), () => say("Select the address to copy it")) });
+  const auto = still.matches ? 0 : setInterval(() => { if (!document.hidden && !reelNow && !root.classList.contains("go-out") && !$(".reel", el).matches(":hover, :focus-within")) move(1) }, 5000);
+  $("#copy")?.addEventListener("click", e => { const say = t => $$("#copy, [data-i=copy]", el).forEach(b => b.textContent = t); navigator.clipboard.writeText(S.email).then(() => say("Copied"), () => say("Select it below")) });
   let shutReel = null, wake = () => {}, rest = () => {}, spot = () => null;
   const film = REEL.length ? reelVideo() : null, band = $(".band", el), evs = new AbortController(), sig = { signal: evs.signal };
-  if (film) { film.k = 0; film.loop = true; film.poster = REEL[0].still }
+  if (film) { film.k = 0; film.loop = true }
+  // The bottom panel: columns of the logo, rolling up and down in turn. The one under the mouse eases into reverse
+  // and stretches. The white copy of each column is kept on exactly the same frame.
+  const decks = $$(".deck", el), cols = $$(".col", decks[0]).map((c, k) => ({ all: decks.map(d => $$(".col", d)[k]), rate: 1, to: 1 }));
+  let turning = 0;
+  const turn = () => {
+    turning = 0;
+    for (const r of cols) if (r.rate !== r.to) { r.rate += (r.to - r.rate) * .09; if (Math.abs(r.to - r.rate) < .01) r.rate = r.to; else turning = 1; r.runs.forEach(x => x.playbackRate = r.rate) }
+    if (turning) turning = requestAnimationFrame(turn);
+  };
+  cols.forEach((r, k) => {
+    r.runs = still.matches ? [] : r.all.map(e => { const x = e.firstChild.animate([{ transform: "translateY(0)" }, { transform: "translateY(-50%)" }], { direction: k % 2 ? "reverse" : "normal", duration: SPEED[k] * 1000, iterations: Infinity }); x.currentTime = SPEED[k] * 1000 * (500 + k * .37 % 1); return x });
+    const hot = on => () => { r.all.forEach(e => e.classList.toggle("hot", on)); r.to = on ? -1 : 1; if (!turning && !still.matches) turn() };
+    r.all[0].addEventListener("mouseenter", hot(true)); r.all[0].addEventListener("mouseleave", hot(false));
+  });
   const open = e => {
     if (shutReel) return;
-    const b = band.getBoundingClientRect(), w = clamp(innerWidth * .27, 220, 420), k = w / 2.39;
+    const b = band.getBoundingClientRect(), w = clamp(innerWidth * .225, 220, 420), k = w / WIDE;
     // Opens out of the footage under the mouse, or out of the band, and closes back into it.
     const mid = () => b.bottom > 20 && b.top < innerHeight - 20 ? { left: b.left + (b.width - w) / 2, top: b.top + (b.height - k) / 2, width: w, height: k } : null;
     const from = e.detail && spot() || mid() || $("#reel").getBoundingClientRect(), byKey = !e.detail;
-    rest(); if (!film.src) film.src = REEL[0].clip;
-    shutReel = openReel(film, from, byKey, () => !byKey && spot() || mid(), () => { shutReel = null; if (chased) { $(".hole", el).append(film); wake(true) } });
+    rest(); if (!film.src) film.src = reelClip(REEL[0]);
+    shutReel = openReel(film, from, byKey, () => !byKey && spot() || mid(), () => { shutReel = null; if (chased) { $(".hole", el).prepend(film); wake() } });
   };
   if (film) { $("#reel").addEventListener("click", open); band.addEventListener("click", open); band.style.cursor = "pointer" }
   if (chased) {
-    const layer = $(".follow", el), hole = $(".hole", el), echoes = $$("canvas", layer), all = [...echoes, hole], lag = [330, 240, 160, 95, 38];
-    let mx = 0, my = 0, near = false, on = false, raf = 0, then = 0, inked = 0, grow = 0, ways = all.map(() => null);
-    hole.append(film); film.src = REEL[0].clip;
-    el.dataset.cur = "Play"; $$("a, button", el).forEach(b => b.dataset.cur = "");
-    const wide = () => clamp(innerWidth * .27, 220, 420);
-    spot = () => { const w = wide(); return near ? { left: mx - w / 2, top: my - w / 4.78, width: w, height: w / 2.39 } : null };
+    const layer = $(".follow", el), hole = $(".hole", el), echoes = $$("canvas", layer), all = [...echoes, hole], lag = [468, 384, 342, 295, 269];
+    let mx = 0, my = 0, near = false, raf = 0, then = 0, inked = 0, wide = 0, open_ = 0, clear = true, back = 0, ways = all.map(() => null);
+    const born = performance.now(), lean = v => clamp(v, -28, 28);
+    hole.prepend(film); film.src = reelClip(REEL[0]);
+    spot = () => { const w = clamp(innerWidth * .225, 220, 420), [x, y] = ways[4] || [mx, my]; return near ? { left: x - w / 2, top: y - w / WIDE / 2, width: w, height: w / WIDE } : null };
     const frame = now => {
-      const dt = Math.min(60, now - then), w = wide(), t = w / 2.39; then = now;
-      grow += (1 - grow) * (1 - Math.exp(-dt / 90));
+      const dt = Math.min(60, now - then), w = clamp(innerWidth * .225, 220, 420), t = w / WIDE, goal = near && !clear && now - born > 500 ? 1 : 0; then = now;
+      open_ += (goal - open_) * (1 - Math.exp(-dt / (goal ? 210 : 75))); if (Math.abs(goal - open_) < .004) open_ = goal;
+      const on = open_ > 0; if (on !== el.classList.contains("on")) { el.classList.toggle("on", on); on ? play(film) : film.pause() }
+      // Each copy behind the window is a little slower than the one in front, and all of them shear with their speed.
+      let ax = 0, ay = 0;
       all.forEach((e, k) => {
-        const s = ways[k] ??= [mx, my], f = 1 - Math.exp(-dt / lag[k]); s[0] += (mx - s[0]) * f; s[1] += (my - s[1]) * f;
-        e.style.transform = `translate(${s[0] - w / 2}px, ${s[1] - t / 2}px) rotate(${k < 4 ? clamp((mx - s[0]) * .02, -7, 7) : 0}deg) scale(${grow})`;
+        const s = ways[k] ??= [mx, my], f = 1 - Math.exp(-dt / lag[k]), dx = mx - s[0], dy = my - s[1], v = 16.67 / lag[k] * 750;
+        s[0] += dx * f; s[1] += dy * f; ax = lean(dx * v / innerWidth); ay = lean(dy * v / innerHeight);
+        if (on) { e.style.transform = `translate(${s[0] - w / 2}px, ${s[1] - t / 2}px) skew(${ax}deg, ${ay}deg)`; e.style.clipPath = `inset(${50 - 50 * open_}%)` }
       });
-      // The faint copies behind hold slightly older frames.
-      if (now - inked > 85 && film.readyState >= 2) {
-        inked = now;
-        echoes.forEach((c, k) => { if (c.width !== 320) { c.width = 320; c.height = 134 } c.getContext("2d").drawImage(k < 3 && echoes[k + 1].width === 320 ? echoes[k + 1] : film, 0, 0, 320, 134) });
+      if (on) {
+        // The faint copies hold slightly older frames.
+        if (now - inked > 85 && film.readyState >= 2) {
+          inked = now;
+          echoes.forEach((c, k) => { if (c.width !== 320) { c.width = 320; c.height = 180 } c.getContext("2d").drawImage(k < 3 && echoes[k + 1].width === 320 ? echoes[k + 1] : film, 0, 0, 320, 180) });
+        }
+        const [x, y] = ways[4], hw = w / 2 * open_, hh = t / 2 * open_, sx = Math.tan(ax * Math.PI / 180), sy = Math.tan(ay * Math.PI / 180);
+        for (const c of [lit, litTop]) { const r = c.getBoundingClientRect(); c.style.clipPath = `polygon(${[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => `${x - r.left + i * hw + sx * j * hh}px ${y - r.top + j * hh + sy * i * hw}px`).join()})` }
       }
-      const [x, y] = ways[4], hw = w / 2 * grow, hh = t / 2 * grow, cut = (r, c) => c.style.clipPath = `inset(${y - hh - r.top}px ${r.right - x - hw}px ${r.bottom - y - hh}px ${x - hw - r.left}px)`;
-      cut(lit.getBoundingClientRect(), lit); cut(litTop.getBoundingClientRect(), litTop);
-      raf = requestAnimationFrame(frame);
+      raf = near || on ? requestAnimationFrame(frame) : 0;
     };
-    wake = full => { if (on || !near || shutReel) return; on = true; grow = full ? 1 : .6; ways = all.map(() => [mx, my]); play(film); then = performance.now(); raf = requestAnimationFrame(frame); el.classList.add("on") };
-    rest = () => { on = false; cancelAnimationFrame(raf); el.classList.remove("on"); ways.fill(null); if (film.parentNode === hole) film.pause() };
-    addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; mx = e.clientX; my = e.clientY; near = true; wake() }, { passive: true, ...sig });
-    root.addEventListener("pointerleave", () => { near = false; if (!shutReel) rest() }, sig);
+    const run = () => { if (!raf && !shutReel) { then = performance.now() - 16; raf = requestAnimationFrame(frame) } };
+    wake = () => { if (!near) return; clear = false; open_ = 1; ways = all.map(() => [mx, my]); run() };
+    rest = () => { cancelAnimationFrame(raf); raf = 0; open_ = 0; el.classList.remove("on"); ways = all.map(() => null); if (film.parentNode === hole) film.pause() };
+    // Over anything you can press, and along the menu, the footage closes so the button is clear. It opens again just after.
+    addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      mx = e.clientX; my = e.clientY; near = true;
+      if (my <= 48 || e.target.closest?.("a, button, .mail")) { clearTimeout(back); back = 0; clear = true }
+      else if (clear && !back) back = setTimeout(() => { back = 0; clear = false }, 200);
+      run();
+    }, { passive: true, ...sig });
+    root.addEventListener("pointerleave", () => { near = false }, sig);
     // Corner brackets show on the white copy too.
     const twins = [...$$("header .bx").filter(b => !b.closest(".lit")).map((b, k) => [b, $$(".bx", litTop)[k]]), ...$$(".bx", el).filter(b => !b.closest(".lit")).map((b, k) => [b, $$(".bx", lit)[k]])];
     twins.forEach(([b, t]) => { b.addEventListener("pointerenter", () => t.classList.add("hot"), sig); b.addEventListener("pointerleave", () => t.classList.remove("hot"), sig) });
-    el.addEventListener("click", e => { if (e.pointerType === "mouse" && !e.target.closest("a, button, .band, .showreel") && !String(getSelection())) open(e) }, sig);
+    el.addEventListener("click", e => { if (e.pointerType === "mouse" && !e.target.closest("a, button, .mail, .band, .showreel") && el.classList.contains("on") && !String(getSelection())) open(e) }, sig);
   }
-  return () => { evs.abort(); shutReel?.(); rest(); delete el.dataset.cur; el.classList.remove("on"); clearInterval(auto); removeEventListener("resize", size); el.textContent = "" };
+  return () => { evs.abort(); shutReel?.(); rest(); cancelAnimationFrame(turning); clearInterval(auto); removeEventListener("resize", size); el.textContent = "" };
 }
+
 
 /* ── Showreel ─────────────────────────────────────────── */
 // Runs the films' short clips one after another. Two players take turns, so the next clip is loaded before its cut.
@@ -504,9 +538,9 @@ function openReel(film, from, byKey, home, done) {
   const frame = $(".frame", el), name = $("a", el), num = $(".n", el), hold = $("#hold", el), cuts = $$(".cuts button", el), vs = [film, reelVideo()];
   let k = 0, want = 0, on = 0, gone = false, raf = 0;
   const box = r => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
-  const big = () => { const slim = innerWidth < 621, low = innerHeight <= 480, w = slim ? innerWidth : Math.min(innerWidth, (innerHeight - (low ? 0 : innerWidth > 1000 ? 190 : 260)) * 2.39), h = slim ? w * .75 : w / 2.39; return { left: (innerWidth - w) / 2, top: (innerHeight - h) / 2 - (low || innerWidth > 1000 ? 0 : 40), width: w, height: h } };
+  const big = () => { const low = innerHeight <= 480, w = Math.min(innerWidth, (innerHeight - (low ? 0 : innerWidth > 1000 ? 190 : 260)) * WIDE), h = w / WIDE; return { left: (innerWidth - w) / 2, top: (innerHeight - h) / 2 - (low || innerWidth > 1000 ? 0 : 40), width: w, height: h } };
   const place = () => Object.assign(frame.style, box(big()));
-  const load = (v, j) => { if (v.k !== j) { v.k = j; v.poster = REEL[j].still; v.src = REEL[j].clip } };
+  const load = (v, j) => { if (v.k !== j) { v.k = j; v.src = reelClip(REEL[j]) } };
   const label = () => {
     const p = REEL[k]; roll(name, p.title); name.setAttribute("aria-label", `${p.title}, see the film`); name.hash = p.slug; roll(num, `${k + 1} / ${n}`);
     cuts.forEach((c, j) => { c.firstChild.style.scale = j < k ? "1 1" : "0 1"; c.toggleAttribute("aria-current", j === k) });
@@ -527,7 +561,7 @@ function openReel(film, from, byKey, home, done) {
   const tick = () => { const v = vs[on]; if (v.duration) cuts[k].firstChild.style.scale = `${v.currentTime / v.duration} 1`; raf = requestAnimationFrame(tick) };
   const drop = () => {
     if (!el.isConnected) return;
-    gone = true; reelNow = null; cancelAnimationFrame(raf); removeEventListener("resize", place); removeEventListener("keydown", keys, true); evs.abort();
+    gone = true; reelNow = null; clearTimeout(hush); cancelAnimationFrame(raf); removeEventListener("resize", place); removeEventListener("keydown", keys, true); evs.abort();
     vs.forEach(v => { v.pause(); v.classList.remove("on") }); el.remove(); out.forEach(x => x.inert = false); root.classList.remove("in-reel"); load(film, 0); film.loop = true; done();
   };
   const close = async () => {
@@ -554,6 +588,11 @@ function openReel(film, from, byKey, home, done) {
   frame.addEventListener("click", flip); hold.addEventListener("click", flip); $("#shut", el).addEventListener("click", close);
   cuts.forEach((c, j) => c.addEventListener("click", () => go(j)));
   for (const ev of ["wheel", "touchmove"]) el.addEventListener(ev, e => e.preventDefault(), { passive: false });
+  // The controls fade while the mouse rests, and come back when it moves.
+  let hush = 0;
+  const doze = ms => { clearTimeout(hush); hush = setTimeout(() => el.classList.toggle("idle", !$("a:hover, button:hover, :focus-visible", el)), ms) };
+  el.addEventListener("pointermove", e => { el.classList.remove("idle"); if (e.pointerType === "mouse") doze(1800) }); el.addEventListener("focusin", () => el.classList.remove("idle"));
+  if (matchMedia("(hover: hover)").matches && !byKey) doze(4200);
   addEventListener("resize", place); addEventListener("keydown", keys, true);
   film.loop = false; film.k = 0; film.classList.add("on"); frame.append(...vs); document.body.append(el); place();
   if (film.readyState) film.currentTime = 0; play(film); if (n > 1) load(vs[1], 1);
@@ -699,7 +738,7 @@ addEventListener("resize", () => {
 });
 show(true);
 if (view === "home") {
-  const begin = FX.opening({ stills: P.map(p => p.still), extra: [P[0].clip], left: "Film portfolio", right: S.links[0]?.[1] || S.name, target: () => $(".stack").getBoundingClientRect(), land: () => cue(frames[0].lastChild, 0) })
+  const begin = FX.opening({ stills: S.opening?.length ? S.opening : P.map(p => p.still), still: P[0].still, extra: [P[0].clip], left: "Film portfolio", right: S.links[0]?.[1] || S.name, target: () => $(".stack").getBoundingClientRect(), land: () => cue(frames[0].lastChild, 0) })
   begin.then(() => { if (view === "home") { shown = -1; $$(".slate span, .now").forEach(e => e.textContent = ""); draw() } });
 }
 document.documentElement.classList.remove("boot");

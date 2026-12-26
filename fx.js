@@ -1,4 +1,4 @@
-/* Motion for the whole site: opening lens, cursor, rolling letters, grain, and the
+/* Motion for the whole site: opening, cursor, rolling letters, grain, and the
    clip that travels from page to page. All of it is off when the visitor prefers reduced motion. */
 {
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -153,37 +153,11 @@ function ghost({ rect, media, pic, over, lines, hide }) {
   };
 }
 
-/* ── Opening: a glass lens pushes through the films while the logo builds ── */
-const LENS = `precision mediump float;
-uniform sampler2D tex; uniform vec2 res, pic; uniform float k, calm, t;
-vec3 at(vec2 p){
-  float box = res.x / res.y, src = pic.x / pic.y;
-  vec2 s = box > src ? vec2(1., src / box) : vec2(box / src, 1.);
-  vec2 q = vec2(p.x / box, p.y) * s;
-  return texture2D(tex, clamp(vec2(.5) + q * vec2(1., -1.), .001, .999)).rgb;
-}
-void main(){
-  vec2 p = (gl_FragCoord.xy - res * .5) / res.y;
-  float r = length(p), R = .16 + .5 * k, live = 1. - calm;
-  float inside = 1. - smoothstep(R - .012, R, r);
-  float bend = mix(1., .32 + .95 * pow(min(r / R, 1.), 3.2), inside * live);
-  vec2 q = p * bend * (1. - .16 * k * live);
-  float blur = live * (.1 + .5 * pow(1. - k, 2.)) * smoothstep(.05, .85, r) * (1. - .75 * inside);
-  vec3 c = vec3(0.);
-  for (int i = 0; i < 16; i++) {
-    float s = 1. - blur * float(i) / 16.;
-    c += vec3(at(q * s * (1. + .012 * live)).r, at(q * s).g, at(q * s * (1. - .012 * live)).b);
-  }
-  c /= 16.;
-  float rim = exp(-pow((r - R) * 46., 2.));
-  c += rim * live * (.12 + .3 * at(-p * 1.4)) ;
-  c *= 1. - live * inside * .35 * smoothstep(R * .55, R, r);
-  c *= mix(1., smoothstep(0., .18, k), live);
-  gl_FragColor = vec4(c, 1.);
-}`;
+/* ── Opening: each film opens in a clean circle over the last one while the name spells itself ── */
 // The name spells itself on a turning cube while the page loads: each letter comes in over one edge and leaves over another.
 const SPELL = [["n", "R", "T"], ["i", "B", "R"], ["l", "L", "T"], ["u", "B", "L"], ["", "R", "T"], ["m", "B", "L"], ["o", "R", "T"], ["v", "B", "L"]];
 const EDGE = { R: ["translateX(100%) rotateY(90deg)", "left"], L: ["translateX(-100%) rotateY(-90deg)", "right"], T: ["translateY(-100%) rotateX(90deg)", "bottom"], B: ["translateY(100%) rotateX(-90deg)", "top"] };
+const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 function spell(cube, beat) {
   const n = SPELL.length, easing = "cubic-bezier(.83,0,.17,1)";
   return SPELL.map(([c, a, b], k) => {
@@ -192,36 +166,39 @@ function spell(cube, beat) {
   });
 }
 
-async function opening({ stills, extra = [], left, right, target, land }) {
+async function opening({ stills, still: end, extra = [], left, right, target, land }) {
   let seen; try { seen = sessionStorage.getItem("opened"); sessionStorage.setItem("opened", "1") } catch {}
   if (seen || still.matches) return;
   const root = document.documentElement; root.classList.add("opening", "arriving");
   const el = make("open", `<canvas></canvas><p>${chars(left)}</p><p>${chars(right)}</p><div class="cube any">${SPELL.map(([c]) => `<i class="${c ? "is-" + c : "dot"}">${c}</i>`).join("")}</div><p>0%</p><p>Skip</p>`);
   const cv = el.firstChild, cube = el.querySelector(".cube"), pct = el.querySelectorAll("p")[2];
-  const q = quad(cv, LENS, ["res", "pic", "k", "calm", "t"]);
-  const ready = []; let done = 0, skip = false; const total = stills.length + extra.length;
-  stills.forEach((s, i) => local(s).then(u => { const m = new Image(); m.src = u; return m.decode().then(() => ready[i] = m) }).catch(() => {}).finally(() => done++));
+  const ready = []; let done = 0, skip = false, last = null; const total = stills.length + extra.length + 1;
+  const load = (s, keep) => local(s).then(u => { const m = new Image(); m.src = u; return m.decode().then(() => keep(m)) }).catch(() => {}).finally(() => done++);
+  stills.forEach((s, i) => load(s, m => ready[i] = m)); load(end, m => last = m);
   extra.forEach(s => local(s).finally(() => done++));
   const quit = () => skip = true;
   addEventListener("pointerdown", quit, { once: true }); addEventListener("keydown", quit, { once: true });
   await Promise.race([document.fonts?.load("800 20px Anybody", "nilumov").catch(() => {}), wait(700)]);
   // One letter for each picture; the loading screen lasts at least as long as the name.
-  const CUT = 430, MIN = CUT * SPELL.length, turns = spell(cube, CUT), t0 = performance.now(), DPR = Math.min(devicePixelRatio, 1.25);
-  let held = null; if (q) q.texture();
-  const paint = (img, k, calm, w, h, t) => {
-    if (!q || !img) return;
-    const { gl, U } = q; q.size(Math.round(w * DPR), Math.round(h * DPR));
-    if (held !== img) { try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); held = img } catch { return } }
-    gl.uniform2f(U.res, cv.width, cv.height); gl.uniform2f(U.pic, img.naturalWidth, img.naturalHeight);
-    gl.uniform1f(U.k, k); gl.uniform1f(U.calm, calm); gl.uniform1f(U.t, t);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const CUT = 430, MIN = CUT * SPELL.length, turns = spell(cube, CUT), t0 = performance.now(), DPR = Math.min(devicePixelRatio, 2), cx = cv.getContext("2d");
+  const size = (w, h) => { w = Math.round(w * DPR); h = Math.round(h * DPR); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h } cx.imageSmoothingQuality = "high" };
+  // Fills the screen without stretching. `k` is how far the circle has opened, `z` how close the picture is.
+  const paint = (img, k = 1, z = 1) => {
+    if (!img || k <= 0) return;
+    const W = cv.width, H = cv.height, s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * z, w = img.naturalWidth * s, h = img.naturalHeight * s;
+    cx.save();
+    if (k < 1) { cx.beginPath(); cx.arc(W / 2, H / 2, k * Math.hypot(W, H) / 2, 0, 2 * Math.PI); cx.clip() }
+    cx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); cx.restore();
   };
+  let was = null, shown = null, shot = -1, next = 0;
   let beat = 0;
   await new Promise(end => {
     const tick = now => {
       const t = Math.max(0, now - t0), p = skip ? 1 : t > 6000 ? 1 : Math.min(done / total, t / MIN);
       const list = ready.filter(Boolean), n = Math.max(0, Math.floor(t / CUT));
-      if (list.length) { const x = Math.max(0, t % CUT) / CUT; paint(list[(n + 1) % list.length], 1 - (1 - x) ** 2, 0, innerWidth, innerHeight, t) }
+      if (n !== shot && list.length) { shot = n; was = shown; shown = list[next++ % list.length] }
+      const x = t % CUT / CUT;
+      size(innerWidth, innerHeight); paint(was, 1, 1.04 - .04 * x); paint(shown, 1 - (1 - x) ** 3, 1.08 - .04 * x);
       pct.textContent = Math.round(p * 100) + "%";
       // Leave only as a letter lands, so no turn is cut in half.
       const b = Math.floor((turns[0].currentTime || 0) / CUT), landed = b > beat; beat = b;
@@ -230,16 +207,16 @@ async function opening({ stills, extra = [], left, right, target, land }) {
     requestAnimationFrame(tick);
   });
   removeEventListener("pointerdown", quit); removeEventListener("keydown", quit);
-  // The lens relaxes on the first film, then the picture shrinks into its frame.
-  const first = ready[0] || ready.find(Boolean), to = target(), W = innerWidth, H = innerHeight, ms = skip ? 500 : 1000, s0 = performance.now();
+  // The picture shrinks into the frame, and the first film opens in it on the way.
+  const full = shown || last, to = target(), W = innerWidth, H = innerHeight, ms = skip ? 500 : 1000, s0 = performance.now();
   el.classList.add("out"); if (skip) el.classList.add("cut"); else turns.forEach((a, k) => { if (k !== (beat - 1) % SPELL.length) a.cancel() });
   root.classList.remove("opening");
-  if (q && first) await new Promise(end => {
+  if (full) await new Promise(end => {
     const go = now => {
       const x = Math.min(1, Math.max(0, now - s0) / ms), e = x < .5 ? 8 * x ** 4 : 1 - ((-2 * x + 2) ** 4) / 2, mix = (a, b) => a + (b - a) * e;
       const w = mix(W, to.width), h = mix(H, to.height);
       cv.style.cssText = `left:${mix(0, to.left)}px;top:${mix(0, to.top)}px;width:${w}px;height:${h}px`;
-      paint(first, .6 + .4 * x, Math.min(1, x * 2.2), w, h, now);
+      size(w, h); paint(full, 1, 1.04 - .04 * e); paint(last, smooth((e - .3) / .6));
       if (x < 1) requestAnimationFrame(go); else end();
     };
     requestAnimationFrame(go);
