@@ -26,7 +26,11 @@ ruler.style.cssText = "display:inline-block;font-size:100px";
 const box = document.createElement("div");
 box.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden";
 box.ariaHidden = "true"; box.append(ruler); document.body.append(box);
-const fit = (text, width, max) => { ruler.textContent = text; return Math.min(max, width / ruler.offsetWidth * 98) };
+const fit = (text, width, max, face = "") => {
+  ruler.className = "any " + face; ruler.textContent = text;
+  const w = ruler.offsetWidth; ruler.className = "any";
+  return Math.min(max, width / w * 98);
+};
 const inner = () => document.documentElement.clientWidth - 2 * parseFloat(getComputedStyle($("header")).paddingLeft);
 
 // Anything marked .rv waits to animate until it is scrolled into view.
@@ -413,7 +417,7 @@ function openContact() {
   const SPEED = [21, 26, 18, 24, 20, 27]; // seconds each column of the bottom panel takes to come round
   const page = `
     <div class="upper"><p class="where">${esc(S.location)}</p>${REEL.length ? `<button class="bx" id="reel">Showreel, ${esc(S.showreel.length)}</button>` : ""}</div>
-    <div class="hello"><h1 class="any" tabindex="-1" aria-label="${esc(S.headline)}"></h1>
+    <div class="hello"><h1 class="any serif" tabindex="-1" aria-label="${esc(S.headline)}"></h1>
       <div class="ways">${S.links.filter(l => l[2]).map(([n, h, u]) => `<a class="bx" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(n)}, ${esc(h)}">${esc(n)}</a>`).join("")}
       ${S.email ? `<a class="bx" href="mailto:${esc(S.email)}">Email</a>` : `<p>Add your email in content.js</p>`}</div></div>
     <div class="reel"><ul tabindex="0" aria-label="Pictures">${pics.map(s => `<li><img src="${esc(s)}" alt=""></li>`).join("")}</ul>
@@ -431,10 +435,10 @@ function openContact() {
   const size = () => {
     const w = h.clientWidth, words = S.headline.split(" ");
     // Break onto two lines only where one line would be small.
-    const cut = Math.ceil(words.length / 2), lines = words.length < 3 || fit(S.headline, w, 400) > 54 ? [S.headline] : [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+    const cut = Math.ceil(words.length / 2), lines = words.length < 3 || fit(S.headline, w, 400, "serif") > 54 ? [S.headline] : [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
     if (h.firstChild) h.classList.add("set"); // letters only roll in once
     let n = 14; h.innerHTML = lines.map(t => { const c = chars(t, n); n += t.length; return c }).join("<br>");
-    h.style.fontSize = Math.min(...lines.map(t => fit(t, w, Math.max(90, innerHeight * .24)))) * .99 + "px";
+    h.style.fontSize = Math.min(...lines.map(t => fit(t, w, Math.max(90, innerHeight * .24), "serif"))) * .99 + "px";
     if (over) { over.className = h.className; over.innerHTML = h.innerHTML; over.style.fontSize = h.style.fontSize }
   };
   size(); addEventListener("resize", size);
@@ -742,5 +746,5 @@ if (view === "home") {
   begin.then(() => { if (view === "home") { shown = -1; $$(".slate span, .now").forEach(e => e.textContent = ""); draw() } });
 }
 document.documentElement.classList.remove("boot");
-document.fonts?.load('800 20px Anybody').then(() => { if (view === "home") measure(); else dispatchEvent(new Event("resize")) }).catch(() => {});
+Promise.allSettled(['800 20px Anybody', '400 20px "Sorts Mill Goudy"'].map(f => document.fonts?.load(f))).then(() => { if (view === "home") measure(); else dispatchEvent(new Event("resize")) }).catch(() => {});
 }
