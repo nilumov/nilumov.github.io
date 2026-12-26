@@ -1,6 +1,7 @@
 /* Motion for the whole site: opening, cursor, rolling letters, grain, and the
    clip that travels from page to page. All of it is off when the visitor prefers reduced motion. */
 {
+let hand = null; // the cursor, for anything that wants to take hold of it
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const inOut = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 2 ** (20 * x - 10) / 2 : 1 - 2 ** (-20 * x + 10) / 2;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -65,8 +66,9 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches && !still.matches) 
   // A thin ring that trails the mouse. It fills on anything clickable, and turns into a word over a film.
   // On the homepage it opens into a labelled disc instead.
   const cur = make("cur", "<b></b><p></p><u></u>"), [, tag, disc] = cur.children, home = () => document.body.dataset.view === "home";
-  let word = "", x = 0, y = 0, tx = 0, ty = 0, on = false, raf = 0, then = 0;
+  let word = "", x = 0, y = 0, tx = 0, ty = 0, on = false, raf = 0, then = 0, held = false;
   const step = now => {
+    if (held) return void (raf = 0);
     const k = 1 - Math.exp(-Math.min(60, now - then) / (home() ? 61 : 130)); then = now;
     x += (tx - x) * k; y += (ty - y) * k;
     cur.style.translate = `${x}px ${y}px`;
@@ -84,16 +86,23 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches && !still.matches) 
   addEventListener("pointermove", e => {
     if (e.pointerType !== "mouse") return;
     tx = e.clientX; ty = e.clientY;
+    if (held) return;
     if (!on) { on = true; x = tx; y = ty; document.documentElement.classList.add("has-cur") }
     cur.style.opacity = 1; read(e.target);
     if (!raf) { then = performance.now() - 16; raf = requestAnimationFrame(step) }
   }, { passive: true });
-  addEventListener("scroll", () => { if (on) read(document.elementFromPoint(tx, ty)) }, { passive: true });
-  addEventListener("click", () => setTimeout(() => { if (on) read(document.elementFromPoint(tx, ty)) }, 60));
-  addEventListener("view", () => { word = ""; tag.textContent = ""; if (on) read(document.elementFromPoint(tx, ty)) });
+  addEventListener("scroll", () => { if (on && !held) read(document.elementFromPoint(tx, ty)) }, { passive: true });
+  addEventListener("click", () => setTimeout(() => { if (on && !held) read(document.elementFromPoint(tx, ty)) }, 60));
+  addEventListener("view", () => { word = ""; tag.textContent = ""; if (on && !held) read(document.elementFromPoint(tx, ty)) });
   addEventListener("pointerdown", () => cur.classList.add("press")); addEventListener("pointerup", () => cur.classList.remove("press"));
   addEventListener("mouseover", e => { if (e.target.tagName === "IFRAME") cur.style.opacity = 0 });
-  document.documentElement.addEventListener("mouseleave", () => cur.style.opacity = 0);
+  document.documentElement.addEventListener("mouseleave", () => { if (!held) cur.style.opacity = 0 });
+  // Something on the page can take hold of the ring: it then goes where it is put, until it is let go and chases the mouse again.
+  hand = {
+    get on() { return on }, get mouse() { return [tx, ty] }, get at() { return [x, y] },
+    put(a, b, there) { held = true; x = a; y = b; cur.style.opacity = 1; cur.style.translate = `${x}px ${y}px`; cur.classList.toggle("home", home()); cur.classList.remove("say"); cur.classList.toggle("dot", !!there) },
+    drop() { if (!held) return; held = false; read(document.elementFromPoint(tx, ty)); if (!raf) { then = performance.now() - 16; raf = requestAnimationFrame(step) } },
+  };
 }
 
 /* ── The travelling clip ──────────────────────────────── */
@@ -225,5 +234,5 @@ async function opening({ stills, still: end, extra = [], left, right, target, la
   el.remove(); root.classList.remove("arriving");
 }
 
-window.FX = { local, quad, chars, roll, ghost, inOut, wait, opening };
+window.FX = { local, quad, chars, roll, ghost, inOut, wait, opening, cursor: hand };
 }

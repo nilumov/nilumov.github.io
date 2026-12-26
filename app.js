@@ -12,6 +12,7 @@ const play = v => v.play()?.catch(() => {});
 const { chars, roll, wait, inOut } = window.FX;
 const root = document.documentElement;
 const GATE = `<div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
+const nameOf = p => p.home || p.title; // what the homepage calls a film
 let view = "home", last = 0, takeoff = null, stopView = () => {};
 const REEL = (S.showreel?.films || []).map(s => PG.find(p => p.slug === s)).filter(p => p?.clip);
 const reelClip = p => p.reel || p.clip, WIDE = 16 / 9;
@@ -40,7 +41,7 @@ const reveal = el => $$(".rv", el).forEach(x => { x.classList.remove("in"); seen
 /* ── Home ─────────────────────────────────────────────── */
 const brand = $("#brand"), lines = $$(".mark use"), STEP = 167.333;
 const mark = $(".mark"), now = $(".now"), track = $(".track"), slate = $$(".slate span"), stage = $(".stage"), gate = $(".stage .gate");
-$(".stack").innerHTML = P.map(p => `<a href="#${p.slug}" aria-label="${esc(p.title)}, ${esc(p.type)}"><img src="${esc(p.still)}" alt=""><video muted loop playsinline preload="none" poster="${esc(p.still)}" data-src="${esc(p.clip)}"></video></a>`).join("");
+$(".stack").innerHTML = P.map(p => `<a href="#${p.slug}" aria-label="${esc(nameOf(p))}, ${esc(p.type)}"><img src="${esc(p.still)}" alt=""><video muted loop playsinline preload="none" poster="${esc(p.still)}" data-src="${esc(p.clip)}"></video></a>`).join("");
 $(".ruler").innerHTML = "<i></i>".repeat(N * 4 - 3);
 const frames = $$(".stack a"), ticks = $$(".ruler i");
 let step = 1, gateH = 1, shown = -1, sizes = [], queued = false, pos = 0, then = 0;
@@ -53,7 +54,7 @@ function measure() {
   P.forEach((_, i) => { const b = document.createElement("b"); b.style.top = i * step + "px"; track.append(b) });
   gateH = $(".stack").offsetHeight;
   const w = inner();
-  sizes = P.map(p => fit(p.title, w, clamp(innerWidth * .062, 34, 92)));
+  sizes = P.map(p => fit(nameOf(p), w, clamp(innerWidth * .062, 34, 92)));
   shown = -1; draw();
 }
 // The stack trails the scroll slightly, so it has weight. draw() jumps straight there; draw(true) eases.
@@ -78,10 +79,10 @@ function draw(ease) {
   });
   if (i !== shown) {
     shown = i; grade(i);
-    roll(now, P[i].title); now.style.fontSize = sizes[i] + "px";
+    roll(now, nameOf(P[i])); now.style.fontSize = sizes[i] + "px";
     frames.forEach((f, k) => f.dataset.cur = k === i ? "Open" : "Go");
     // One run of letters: the title first, then along the slate.
-    let n = P[i].title.length;
+    let n = nameOf(P[i]).length;
     [P[i].type, P[i].client || P[i].length, `${two(i + 1)} / ${two(N)}`].forEach((t, k) => { roll(slate[k], t, n); n += t.length });
   }
   const lens = still.matches ? 0 : off;
@@ -118,9 +119,11 @@ const rows = $(".rows"), filters = $(".filters");
 // Everything made, newest first. All work and the archive both show this list.
 const all = (S.work || []).map(w => { const p = PG.find(x => x.slug === (w.project || w.slug)); return { ...w, p, still: w.still || p?.still, clip: w.clip || p?.clip || "", client: w.client || p?.client || "", grade: w.grade || p?.grade || "#f4f2ee" } });
 const rowOf = p => Math.max(0, all.findIndex(w => w.p === p)), count = t => t === "All" ? all.length : all.filter(w => w.type === t).length;
-const types = ["All", ...[...new Set(all.map(w => w.type))].sort((x, y) => count(y) - count(x))];
+const used = [...new Set(all.map(w => w.type))].sort((x, y) => count(y) - count(x)), order = (S.types || []).filter(t => used.includes(t));
+const types = ["All", ...order, ...used.filter(t => !order.includes(t))];
+const many = t => t === "All" ? t : t.endsWith("y") ? t.slice(0, -1) + "ies" : t + "s"; // Documentary, Documentaries
 let kind = "All", pick = 0;
-filters.innerHTML = types.map(t => `<button data-t="${esc(t)}" aria-pressed="${t === "All"}"><em></em>${esc(t)} <span><i>[</i>${count(t)}<i>]</i></span></button>`).join("");
+filters.innerHTML = types.map(t => `<button data-t="${esc(t)}" aria-pressed="${t === "All"}"><em></em>${esc(many(t))} <span><i>[</i>${count(t)}<i>]</i></span></button>`).join("");
 rows.innerHTML = all.map((w, i) => `<li><a ${w.p ? `href="#${w.p.slug}"` : `href="${esc(w.link)}" target="_blank" rel="noopener"`} data-i="${i}"><span class="end"><b>[${two(i + 1)}]</b></span><strong class="any">${esc(w.title)}</strong><span>${esc(w.client || w.type)}${w.p ? "" : ", on Instagram"}</span><span class="end"><b>${esc(w.length)}</b></span></a></li>`).join("");
 const links = $$("a", rows);
 
@@ -322,7 +325,7 @@ function openProject(i) {
     <div class="screen${p.shape ? " shaped" : p.film ? " wide" : ""}"${p.shape ? ` style="--ar:${esc(p.shape)}"` : ""}${embed ? "" : ` data-cur="Pause"`}><video muted loop playsinline poster="${esc(p.still)}" src="${esc(p.film || p.clip)}"></video>${embed ? `<button class="playbig" id="film" data-cur="Play"><b>Play film, ${esc(p.length)}</b></button>` : ""}<div class="rails" aria-hidden="true"><i></i><i></i><i></i><i></i></div>${GATE}</div>
     ${embed ? "" : `<div class="bar"><button id="pp" class="bx">Play</button><div class="scrub">${"<i></i>".repeat(innerWidth < 700 ? 50 : 100)}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in film"><span class="tc" aria-hidden="true"></span></div><button id="snd" class="bx" aria-pressed="false"><span>Sound<i></i></span></button><button id="fs" class="bx">Fullscreen</button></div>`}
     <h1 class="any ptitle" tabindex="-1" aria-label="${esc(p.title)}"></h1>
-    <div class="info rv"><div><p>${[p.client, p.type, p.length].filter(Boolean).map(esc).join("<br>")}</p>${p.about ? `<p>${esc(p.about)}</p>` : ""}${embed ? `<p><a class="out bx" href="${esc(outUrl(p))}" target="_blank" rel="noopener">Watch on ${site}</a></p>` : p.watch ? `<p><a class="out bx" href="${esc(p.watch[1])}" target="_blank" rel="noopener">Watch on ${esc(p.watch[0])}</a></p>` : ""}</div>
+    <div class="info rv"><div><p>${[p.client === p.title ? "" : p.client, p.type, p.length].filter(Boolean).map(esc).join("<br>")}</p>${p.about ? `<p>${esc(p.about)}</p>` : ""}${embed ? `<p><a class="out bx" href="${esc(outUrl(p))}" target="_blank" rel="noopener">Watch on ${site}</a></p>` : p.watch ? `<p><a class="out bx" href="${esc(p.watch[1])}" target="_blank" rel="noopener">Watch on ${esc(p.watch[0])}</a></p>` : ""}</div>
     ${p.credits ? `<dl>${p.credits.map(([r, n], j) => `<div style="--i:${j}"><dt>${esc(r)}</dt><dd>${esc(n)}</dd></div>`).join("")}</dl>` : ""}</div>
     ${p.stills ? `<div class="stills rv">${p.stills.map((s, k) => `<button class="shot" aria-label="Open still ${k + 1} of ${p.stills.length}"><img src="${esc(s)}" alt="Still from ${esc(p.title)}"></button>`).join("")}</div>` : ""}
     <nav class="pair" aria-label="More films">${[[pv, "prev", "Previous"], [nx, "next", "Next"]].map(([q, c, t]) => `<a class="half ${c} rv" href="#${q.slug}"><img src="${esc(q.still)}" alt=""><span>${t} film</span><span class="any" aria-label="${esc(q.title)}">${chars(q.title)}</span></a>`).join("")}${GATE.replace("rim", "rim rv")}</nav>`;
@@ -740,10 +743,13 @@ addEventListener("resize", () => {
   const i = shown; tall = innerHeight; broad = innerWidth; measure();
   if (view === "home" && i > 0) scrollTo({ top: i * step, behavior: "instant" });
 });
+// The dog in the menu (dog.js)
+const dog = () => { if (window.dogIn && window.FX.cursor) window.dogIn(window.FX.cursor, { box: $('header a[href="#contact"]'), goal: $('header a[href="#work"]'), here: () => view === "home" && !root.matches(".go-in, .go-out") }) };
 show(true);
+if (view !== "home") dog();
 if (view === "home") {
   const begin = FX.opening({ stills: S.opening?.length ? S.opening : P.map(p => p.still), still: P[0].still, extra: [P[0].clip], left: "Film portfolio", right: S.links[0]?.[1] || S.name, target: () => $(".stack").getBoundingClientRect(), land: () => cue(frames[0].lastChild, 0) })
-  begin.then(() => { if (view === "home") { shown = -1; $$(".slate span, .now").forEach(e => e.textContent = ""); draw() } });
+  begin.then(() => { dog(); if (view === "home") { shown = -1; $$(".slate span, .now").forEach(e => e.textContent = ""); draw() } });
 }
 document.documentElement.classList.remove("boot");
 Promise.allSettled(['800 20px Anybody', '400 20px "Sorts Mill Goudy"'].map(f => document.fonts?.load(f))).then(() => { if (view === "home") measure(); else dispatchEvent(new Event("resize")) }).catch(() => {});

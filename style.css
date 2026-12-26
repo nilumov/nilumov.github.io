@@ -273,9 +273,10 @@ body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
   .stage { --gw: calc(100vw - 2 * var(--pad) - 20px); --gh: min(calc(var(--gw) / 1.5), 40svh) }
   .stage { --gy: 56svh }
   .ruler { top: auto; bottom: 128px; display: none }
-  .looks { top: auto; bottom: 46px; translate: none; display: flex; gap: 20px }
+  .looks { top: auto; bottom: 46px; translate: none; display: flex; gap: clamp(9px, 4vw, 20px) }
   .looks button { min-height: 44px }
   .now { bottom: 92px }
+  .slate { grid-template-columns: auto 1fr auto; gap: 10px; align-items: end; line-height: 1.25 }
   .rows a { grid-template-columns: 3.9em minmax(0, 1fr) auto; min-height: 54px }
   .filters button { min-height: 44px }
   .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 0 26px; padding-left: calc(var(--pad) + 6px) }
@@ -429,6 +430,40 @@ body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
 .cube .dot::before { content: ""; width: .6em; aspect-ratio: 1; border-radius: 50%; background: currentColor }
 .open.out p, .open.cut .cube { opacity: 0 }
 
+
+/* The dog that comes out of the box around Contact in the menu (dog.js). A white edge keeps it clear of the black. */
+.pup { position: fixed; left: 0; top: 0; z-index: 12; width: var(--w, 54px); pointer-events: none; visibility: hidden }
+.pup svg { filter: drop-shadow(1.2px 0 #fff) drop-shadow(-1.2px 0 #fff) drop-shadow(0 1.2px #fff) drop-shadow(0 -1.2px #fff); display: block; width: 100%; overflow: visible; fill: #fff; stroke: #050505; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.pup :is(.ink, .ear) { fill: #050505 } .pup .ink { stroke: none }
+.pup :is(.tuft, .brow, .snap, .smile, .doze) { fill: none } .pup :is(.tuft, .smile) { stroke-width: 2.3 } .pup .doze { stroke-width: 2.8 }
+.pup .tail { transform-origin: 27px 79px; animation: wag .2s ease-in-out infinite alternate } @keyframes wag { from { transform: rotate(-20deg) } to { transform: rotate(16deg) } }
+.pup .jaw { transform-origin: 68px 58px; transform: translateY(-9px); transition: transform .12s } .pup.leap .jaw { transform: rotate(14deg) } .pup:is(.tug, .sit) .jaw { transform: translateY(-3px) }
+.pup .ear { transform-origin: 33px 16px; transition: transform .2s } .pup:is(.leap, .off) .ear { transform: rotate(42deg) } .pup.tug .ear { transform: rotate(18deg) }
+.pup .white { transform-origin: 72px 14px; transition: transform .2s } .pup:is(.leap, .off, .tug) .white { transform: rotate(-16deg) }
+.pup .leg { transform-box: fill-box; transform-origin: 30% -60% }
+.pup.tug .leg { animation: dig .11s linear infinite alternate } .pup.tug .leg.b { animation-direction: alternate-reverse } @keyframes dig { from { transform: rotate(-30deg) } to { transform: rotate(30deg) } }
+.pup:is(.leap, .off) .leg.a { transform: rotate(-38deg) } .pup:is(.leap, .off) .leg.b { transform: rotate(38deg) }
+.pup :is(.snap, .brow, .doze), .pup:is(.leap, .tug, .sit) .smile, .pup.sit .eye { visibility: hidden } .pup.bit .snap, .pup.tug .brow, .pup.sit .doze { visibility: inherit }
+/* Half asleep when it first looks out, then its eyes open */
+.pup.peek .doze { animation: doze .8s steps(1) both } .pup.peek .eye { animation: woke .8s steps(1) both } @keyframes doze { from { visibility: visible } to { visibility: hidden } } @keyframes woke { from { visibility: hidden } to { visibility: visible } }
+body[data-view] header .bx.pen::before { background-size: 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%; transition: background-size .45s var(--soft) }
+header .rattle { animation: rattle .13s linear 5 .1s } @keyframes rattle { 25% { transform: translate(-2px, 1px) rotate(-2.5deg) } 75% { transform: translate(2px, -1px) rotate(2.5deg) } }
+
+/* Opium: the burnt black and white of gtux.mov. Footage snaps to solid black or one flat pale grey, softened a touch
+   first so the shapes round off like ink; only the lettering is pure white. Unlike Log and 16mm it stays on from page to page. */
+:root[data-look=opium] { --grade: #fff !important; --ink: #fff; --dim: #9a9a9a; --bg: #000 }
+:root[data-look=opium] :is(video, img, canvas) { filter: grayscale(1) blur(.6px) brightness(1.4) contrast(7) brightness(.79) }
+:root[data-look=opium] .tv canvas { filter: grayscale(1) blur(1px) brightness(1.4) contrast(7) brightness(.34) }
+:root[data-look=opium] .screen :is(video, iframe) { filter: grayscale(1) brightness(1.3) contrast(4.5) brightness(.84) }
+:root[data-look=opium] :is(.cap, .info) { filter: grayscale(1) }
+:root[data-look=opium] :is(#brand, [data-i=brand]) use { fill: currentColor }
+:root[data-look=opium] .posts li { --g: #fff !important }
+:root[data-look=opium] .rows a:not(.on) { color: #d0d0d0 } :root[data-look=opium] .rows a.off { color: #666 }
+/* Overlay leaves pure black and pure white alone, so the grain only bites into the footage */
+:root[data-look=opium] .grain { opacity: .4; mix-blend-mode: overlay }
+:root[data-look=opium] .stack a::after { content: ""; position: absolute; inset: 0; background: radial-gradient(farthest-corner, #0000 70%, #0007) }
+:root[data-look=opium] .stack { animation: jolt 3.2s steps(1) infinite }
+@keyframes jolt { 0%, 7%, 58%, 64% { transform: none } 2% { transform: translate(-3px, 2px) scale(1.012) } 4% { transform: translate(2px, -2px) } 60% { transform: translate(3px, 1px) scale(1.008) } 62% { transform: translate(-2px, -1px) } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
