@@ -116,15 +116,18 @@ $(".looks").addEventListener("click", e => {
 
 /* ── Archive: a curved screen drawn in WebGL behind the list ── */
 const rows = $(".rows"), filters = $(".filters");
-// Everything made, newest first. All work and the archive both show this list.
-const all = (S.work || []).map(w => { const p = PG.find(x => x.slug === (w.project || w.slug)); return { ...w, p, still: w.still || p?.still, clip: w.clip || p?.clip || "", client: w.client || p?.client || "", grade: w.grade || p?.grade || "#f4f2ee" } });
-const rowOf = p => Math.max(0, all.findIndex(w => w.p === p)), count = t => t === "All" ? all.length : all.filter(w => w.type === t).length;
-const used = [...new Set(all.map(w => w.type))].sort((x, y) => count(y) - count(x)), order = (S.types || []).filter(t => used.includes(t));
+// Everything made, newest first: that is the All work page. The archive lists the ones that have a type.
+const feed = (S.work || []).map(w => { const p = PG.find(x => x.slug === (w.project || w.slug)); return { ...w, p, still: w.still || p?.still, clip: w.clip || p?.clip || "", client: w.client || p?.client || "", grade: w.grade || p?.grade || "#f4f2ee" } });
+const listed = feed.filter(w => w.type), all = [...listed, ...feed.filter(w => !w.type)]; // the archive's rows come first, so a row and its film share a number
+// A film's row in the archive. One that is not listed there gets its neighbour's.
+const rowOf = p => { const k = feed.findIndex(w => w.p === p); return k < 0 ? 0 : Math.max(0, listed.indexOf(feed.slice(k).find(w => w.type) || listed.at(-1))) };
+const count = t => t === "All" ? listed.length : listed.filter(w => w.type === t).length;
+const used = [...new Set(listed.map(w => w.type))].sort((x, y) => count(y) - count(x)), order = (S.types || []).filter(t => used.includes(t));
 const types = ["All", ...order, ...used.filter(t => !order.includes(t))];
 const many = t => t === "All" ? t : t.endsWith("y") ? t.slice(0, -1) + "ies" : t + "s"; // Documentary, Documentaries
 let kind = "All", pick = 0;
 filters.innerHTML = types.map(t => `<button data-t="${esc(t)}" aria-pressed="${t === "All"}"><em></em>${esc(many(t))} <span><i>[</i>${count(t)}<i>]</i></span></button>`).join("");
-rows.innerHTML = all.map((w, i) => `<li><a ${w.p ? `href="#${w.p.slug}"` : `href="${esc(w.link)}" target="_blank" rel="noopener"`} data-i="${i}"><span class="end"><b>[${two(i + 1)}]</b></span><strong class="any">${esc(w.title)}</strong><span>${esc(w.client || w.type)}${w.p ? "" : ", on Instagram"}</span><span class="end"><b>${esc(w.length)}</b></span></a></li>`).join("");
+rows.innerHTML = listed.map((w, i) => `<li><a ${w.p ? `href="#${w.p.slug}"` : `href="${esc(w.link)}" target="_blank" rel="noopener"`} data-i="${i}"><span class="end"><b>[${two(i + 1)}]</b></span><strong class="any">${esc(w.title)}</strong><span>${esc(w.client || w.type)}${w.p ? "" : ", on Instagram"}</span><span class="end"><b>${esc(w.length)}</b></span></a></li>`).join("");
 const links = $$("a", rows);
 
 const FRAG = `precision mediump float;
@@ -270,6 +273,7 @@ function sizeRows() {
   ruler.style.removeProperty("--w");
 }
 function openArchive() {
+  if (pick >= listed.length) pick = rowOf(all[pick].p);
   sizeRows(); addEventListener("resize", sizeRows);
   bring(links[pick]);
   const first = links.findIndex(a => a.getBoundingClientRect().bottom > 0);
@@ -288,7 +292,7 @@ function openArchive() {
 
 /* ── All work: every post, newest first ───────────────── */
 const posts = $(".posts");
-posts.innerHTML = all.map((w, i) => `<li class="rv" style="--g:${esc(w.grade)};--c:${i % 3}"><a data-i="${i}" ${w.p ? `href="#${w.p.slug}"` : `href="${esc(w.link)}" target="_blank" rel="noopener"`}>
+posts.innerHTML = feed.map((w, i) => `<li class="rv" style="--g:${esc(w.grade)};--c:${i % 3}"><a data-i="${all.indexOf(w)}" ${w.p ? `href="#${w.p.slug}"` : `href="${esc(w.link)}" target="_blank" rel="noopener"`}>
   <div class="pic">${w.still ? `<img src="${esc(w.still)}" alt="" loading="lazy">` : `<b class="any" aria-hidden="true">${esc(w.title)}</b>`}</div>
   <h2 class="any">${esc(w.title)}</h2><p class="meta">${[w.date, w.type, w.length].filter(Boolean).map(esc).join("<i></i>")}</p>
   ${w.caption ? `<p class="cap">${esc(w.caption)}</p>` : ""}<p class="go">${w.p ? "Watch film" : "Watch on Instagram"}</p></a></li>`).join("");
@@ -669,7 +673,7 @@ function lift(tap, next) {
   if (!s && view === "work") {
     // Leave with the film nearest the middle of the window, and carry on from there.
     const mid = a => { const r = $(".pic", a).getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight * .45) + Math.abs(r.left + r.width / 2 - innerWidth / 2) * .2 };
-    const a = $$("a", posts).filter(a => (next === "archive" || P.includes(all[a.dataset.i].p)) && onScreen($(".pic", a).getBoundingClientRect())).sort((x, y) => mid(x) - mid(y))[0];
+    const a = $$("a", posts).filter(a => (next === "archive" ? all[a.dataset.i].type : P.includes(all[a.dataset.i].p)) && onScreen($(".pic", a).getBoundingClientRect())).sort((x, y) => mid(x) - mid(y))[0];
     if (a) { const w = all[a.dataset.i]; pick = +a.dataset.i; homeAt = homeFor(); s = { el: $(".pic", a), media: $("video", a), pic: w.still, slug: w.p?.slug || "" } }
   }
   if (!s) return null;
