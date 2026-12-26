@@ -437,31 +437,40 @@ body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
 .pup :is(.ink, .ear) { fill: #050505 } .pup .ink { stroke: none }
 .pup :is(.tuft, .brow, .snap, .smile, .doze) { fill: none } .pup :is(.tuft, .smile) { stroke-width: 2.3 } .pup .doze { stroke-width: 2.8 }
 .pup .tail { transform-origin: 27px 79px; animation: wag .2s ease-in-out infinite alternate } @keyframes wag { from { transform: rotate(-20deg) } to { transform: rotate(16deg) } }
-.pup .jaw { transform-origin: 68px 58px; transform: translateY(-9px); transition: transform .12s } .pup.leap .jaw { transform: rotate(14deg) } .pup:is(.tug, .sit) .jaw { transform: translateY(-3px) }
-.pup .ear { transform-origin: 33px 16px; transition: transform .2s } .pup:is(.leap, .off) .ear { transform: rotate(42deg) } .pup.tug .ear { transform: rotate(18deg) }
-.pup .white { transform-origin: 72px 14px; transition: transform .2s } .pup:is(.leap, .off, .tug) .white { transform: rotate(-16deg) }
+.pup .jaw { transform-origin: 68px 58px; transform: translateY(-9px); transition: transform .12s } .pup.leap .jaw { transform: rotate(14deg) } .pup:is(.bite, .carry, .walk, .hop, .sit) .jaw { transform: translateY(-3px) }
+.pup .ear { transform-origin: 33px 16px; transition: transform .2s } .pup:is(.leap, .off, .carry, .hop) .ear { transform: rotate(42deg) } .pup.bite .ear { transform: rotate(18deg) } .pup.walk .ear { animation: flop .2s ease-in-out infinite alternate } @keyframes flop { from { transform: rotate(4deg) } to { transform: rotate(20deg) } }
+.pup .white { transform-origin: 72px 14px; transition: transform .2s } .pup:is(.leap, .off, .bite, .carry, .hop) .white { transform: rotate(-16deg) }
 .pup .leg { transform-box: fill-box; transform-origin: 30% -60% }
-.pup.tug .leg { animation: dig .11s linear infinite alternate } .pup.tug .leg.b { animation-direction: alternate-reverse } @keyframes dig { from { transform: rotate(-30deg) } to { transform: rotate(30deg) } }
-.pup:is(.leap, .off) .leg.a { transform: rotate(-38deg) } .pup:is(.leap, .off) .leg.b { transform: rotate(38deg) }
-.pup :is(.snap, .brow, .doze), .pup:is(.leap, .tug, .sit) .smile, .pup.sit .eye { visibility: hidden } .pup.bit .snap, .pup.tug .brow, .pup.sit .doze { visibility: inherit }
+.pup.bite .leg { animation: dig .11s linear infinite alternate } .pup.bite .leg.b { animation-direction: alternate-reverse } @keyframes dig { from { transform: rotate(-30deg) } to { transform: rotate(30deg) } }
+.pup:is(.leap, .off, .carry, .hop) .leg.a { transform: rotate(-38deg) } .pup:is(.leap, .off, .carry, .hop) .leg.b { transform: rotate(38deg) }
+/* Walking, it stands up on four short legs and has the cursor on a lead */
+.pup .legs line { stroke: #fff; stroke-width: 8 } .pup .legs line:first-child { stroke: #050505; stroke-width: 14 }
+.pup .lead { fill: none; stroke-width: 3 } .pup .lead.edge { stroke: #fff; stroke-width: 7 }
+.pup :is(.legs, .lead), .pup.walk :is(.near, .far) { visibility: hidden } .pup.walk :is(.legs, .lead) { visibility: inherit }
+.pup :is(.snap, .brow, .doze), .pup:is(.leap, .bite, .carry, .walk, .hop, .sit) .smile, .pup.sit .eye { visibility: hidden } .pup.bit .snap, .pup:is(.bite, .hard) .brow, .pup.sit .doze { visibility: inherit }
 /* Half asleep when it first looks out, then its eyes open */
 .pup.peek .doze { animation: doze .8s steps(1) both } .pup.peek .eye { animation: woke .8s steps(1) both } @keyframes doze { from { visibility: visible } to { visibility: hidden } } @keyframes woke { from { visibility: hidden } to { visibility: visible } }
 body[data-view] header .bx.pen::before { background-size: 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%; transition: background-size .45s var(--soft) }
 header .rattle { animation: rattle .13s linear 5 .1s } @keyframes rattle { 25% { transform: translate(-2px, 1px) rotate(-2.5deg) } 75% { transform: translate(2px, -1px) rotate(2.5deg) } }
 
-/* Opium: the burnt black and white of gtux.mov. Footage snaps to solid black or one flat pale grey, softened a touch
-   first so the shapes round off like ink; only the lettering is pure white. Unlike Log and 16mm it stays on from page to page. */
-:root[data-look=opium] { --grade: #fff !important; --ink: #fff; --dim: #9a9a9a; --bg: #000 }
-:root[data-look=opium] :is(video, img, canvas) { filter: grayscale(1) blur(.6px) brightness(1.4) contrast(7) brightness(.79) }
-:root[data-look=opium] .tv canvas { filter: grayscale(1) blur(1px) brightness(1.4) contrast(7) brightness(.34) }
-:root[data-look=opium] .screen :is(video, iframe) { filter: grayscale(1) brightness(1.3) contrast(4.5) brightness(.84) }
+/* Opium: black and white film stock. Blacks are deep, whites are bright, and there are real greys in between, so faces and
+   folds stay readable. Unlike Log and 16mm it stays on from page to page. */
+:root[data-look=opium] { --grade: #e8e8e8 !important; --ink: #f0f0f0; --dim: #9a9a9a; --bg: #080808 }
+:root[data-look=opium] :is(video, img, canvas) { filter: grayscale(1) brightness(var(--lift, 1.14)) contrast(1.75) brightness(.94) }
+/* Films shot in bright rooms need less push, or the people in them wash out */
+:root[data-look=opium] :is([src*=gtu7], [src*=gtu8], [src*=gtu-xiii], [src*=olympia], [src*=aauttsu], [src*=aau-2026], [src*="everest."], [src*=everest-], [src*=setup]) { --lift: 1.03 }
+:root[data-look=opium] .tv canvas { filter: grayscale(1) brightness(1.14) contrast(1.75) brightness(.42) }
+:root[data-look=opium] .screen :is(video, iframe) { filter: grayscale(1) brightness(var(--lift, 1.1)) contrast(1.62) brightness(.96) }
+:root[data-look=opium] .mark { background: var(--grade); color: #080808 }
 :root[data-look=opium] :is(.cap, .info) { filter: grayscale(1) }
 :root[data-look=opium] :is(#brand, [data-i=brand]) use { fill: currentColor }
-:root[data-look=opium] .posts li { --g: #fff !important }
+:root[data-look=opium] .posts li { --g: #e8e8e8 !important }
 :root[data-look=opium] .rows a:not(.on) { color: #d0d0d0 } :root[data-look=opium] .rows a.off { color: #666 }
-/* Overlay leaves pure black and pure white alone, so the grain only bites into the footage */
-:root[data-look=opium] .grain { opacity: .4; mix-blend-mode: overlay }
+/* Overlay leaves black and white nearly alone, so the grain sits in the greys of the footage */
+:root[data-look=opium] .grain { opacity: .2; mix-blend-mode: overlay }
 :root[data-look=opium] .stack a::after { content: ""; position: absolute; inset: 0; background: radial-gradient(farthest-corner, #0000 70%, #0007) }
+/* The cursor keeps a black edge, so it still shows on pure white */
+:root[data-look=opium] .cur.say u { box-shadow: 0 0 0 2.5px #000 } :root[data-look=opium] .cur.say p { background: #000; box-shadow: 0 0 0 5px #000; text-shadow: none }
 :root[data-look=opium] .stack { animation: jolt 3.2s steps(1) infinite }
 @keyframes jolt { 0%, 7%, 58%, 64% { transform: none } 2% { transform: translate(-3px, 2px) scale(1.012) } 4% { transform: translate(2px, -2px) } 60% { transform: translate(3px, 1px) scale(1.008) } 62% { transform: translate(-2px, -1px) } }
 
