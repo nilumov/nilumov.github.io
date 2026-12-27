@@ -16,7 +16,7 @@
      youtube  optional: YouTube video ID. Or  vimeo: "ID"  or  vimeo: "ID/hash"
      watch    optional: ["Site name", "link"], shown as a "Watch on ..." link when the full film lives elsewhere
      about    optional: a sentence or two
-     credits  optional: [["Role", "Name"], ...]
+     credits  optional: [["Role", "Name"], ...]. Leave it out and the film uses "credit" below
 
    "showreel" plays full screen from the contact page. It runs the short clips of the
    projects you list, in that order. Leave the list empty and the showreel goes away.
@@ -43,6 +43,7 @@ window.SITE = {
   name: "nilu.mov",
   description: "Film portfolio of nilu.mov.",
   email: "everestproductions95@gmail.com",
+  credit: ["Directed, filmed and edited by", "Nilesh Shrestha"], // shows on every film page that has no credits of its own
   location: "Michigan",                    // e.g. "City, Country"
   headline: "Let’s make a film.",
   links: [
@@ -68,7 +69,7 @@ window.SITE = {
       stills: ["media/gtu-x-2.jpg", "media/gtu-x-3.jpg"], about: "had a blast making this. ty @gtutkd for the opportunity. 🫶🏼" },
     { slug: "gtu-xii", title: "GTU XII", home: "gtuxii.mov", client: "Great Lakes Taekwondo United", type: "Event film", length: "1:49", grade: "#b7a2ff",
       clip: "media/gtu-xii.mp4", still: "media/gtu-xii-1.jpg", stills: ["media/gtu-xii-2.jpg", "media/gtu-xii-3.jpg"], film: "media/gtu-xii-film.mp4",
-      about: "brand new day", credits: [["Director", "Nilesh Shrestha"]] },
+      about: "brand new day" },
     { slug: "junior-olympics", title: "Junior Olympics", home: "aauttuno.mov", client: "AAU Junior Olympics", type: "Event film", length: "1:30", grade: "#8fe6d8",
       clip: "media/junior-olympics.mp4", still: "media/junior-olympics-1.jpg", film: "media/junior-olympics-film.mp4", stills: ["media/junior-olympics-2.jpg", "media/junior-olympics-3.jpg"], watch: ["Instagram", "https://www.instagram.com/nilu.mov/reel/DbugdMYJmQj/"],
       about: "same competition. same results. new edit." },

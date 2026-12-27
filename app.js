@@ -326,11 +326,11 @@ function embedUrl(p) {
 const outUrl = p => p.youtube ? `https://www.youtube.com/watch?v=${encodeURIComponent(p.youtube)}` : p.vimeo ? `https://vimeo.com/${p.vimeo}` : "";
 function openProject(i) {
   const p = PG[i], nx = i < N ? P[(i + 1) % N] : PG[i + 1] || P[0], pv = i < N ? P[(i - 1 + N) % N] : i === N ? P[N - 1] : PG[i - 1], el = $("#v-project"), embed = embedUrl(p), site = p.youtube ? "YouTube" : "Vimeo";
-  const post = feed.find(w => w.p === p) || {}, facts = [["Location", post.place], ["Posted", post.date], ...(p.credits || [])].filter(f => f[1]);
+  const post = feed.find(w => w.p === p) || {}, facts = [["Location", post.place], ["Posted", post.date], ...(p.credits || (S.credit ? [S.credit] : []))].filter(f => f[1]);
   grade(i);
   el.innerHTML = `
     <div class="screen${p.shape ? " shaped" : p.film ? " wide" : ""}"${p.shape ? ` style="--ar:${esc(p.shape)}"` : ""}${embed ? "" : ` data-cur="Pause"`}><video muted loop playsinline poster="${esc(p.still)}" src="${esc(p.film || p.clip)}"></video>${embed ? `<button class="playbig" id="film" data-cur="Play"><b>Play film, ${esc(p.length)}</b></button>` : ""}<div class="rails" aria-hidden="true"><i></i><i></i><i></i><i></i></div>${GATE}${WAIT}</div>
-    ${embed ? "" : `<div class="bar"><button id="pp" class="bx">Play</button><div class="scrub">${"<i></i>".repeat(innerWidth < 700 ? 50 : 100)}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in film"><span class="tc" aria-hidden="true"></span></div><button id="snd" class="bx" data-cur="" aria-pressed="false"><span>Sound<i></i></span></button><button id="fs" class="bx" data-cur="">Fullscreen</button></div>`}
+    ${embed ? "" : `<div class="bar"><button id="pp" class="pb">Play</button><div class="scrub">${"<i></i>".repeat(innerWidth < 700 ? 50 : 100)}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in film"><span class="tc" aria-hidden="true"></span></div><button id="snd" class="pb"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.5h3.5L10 3.5v13l-4.500-4H2z"/><path class="w" d="M13 7.200a4 4 0 0 1 0 5.600M15.300 4.800a7.300 7.300 0 0 1 0 10.400"/><path class="x" d="M13.200 7.500l5 5m0-5l-5 5"/></svg><span>Sound off</span></button><button id="fs" class="pb"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.500V3h4.500M12.500 3H17v4.500M17 12.500V17h-4.500M7.500 17H3v-4.500"/></svg><span>Fullscreen</span></button></div>`}
     <h1 class="any ptitle" tabindex="-1" aria-label="${esc(p.title)}"></h1>
     <div class="info rv"><div><p>${[p.type, p.length].filter(Boolean).map(esc).join("<br>")}</p>${p.about ? `<p>${esc(p.about)}</p>` : ""}${embed ? `<p><a class="out bx" href="${esc(outUrl(p))}" target="_blank" rel="noopener">Watch on ${site}</a></p>` : p.watch ? `<p><a class="out bx" href="${esc(p.watch[1])}" target="_blank" rel="noopener">Watch on ${esc(p.watch[0])}</a></p>` : ""}</div>
     <div class="who">${p.client && p.client !== p.title ? `<h2 class="any">${esc(p.client)}</h2>` : ""}${facts.length ? `<dl>${facts.map(([r, n], j) => `<div style="--i:${j}"><dt>${esc(r)}</dt><dd>${esc(n)}</dd></div>`).join("")}</dl>` : ""}</div></div>
@@ -347,10 +347,9 @@ function openProject(i) {
   let shut = null; const shots = $$(".shot", el);
   shots.forEach((b, k) => b.addEventListener("click", () => shut = openStill(p, k, shots)));
   if (!still.matches) play(v);
-  let onBlock, tuck, slow = 0;
+  let onBlock, slow = 0;
   // The developing logo shows only when the film really is behind, not for a blink.
   const hang = on => { clearTimeout(slow); if (on) slow = setTimeout(() => scr.classList.add("behind"), 220); else scr.classList.remove("behind") };
-  const side = matchMedia("(min-width: 701px)"), sides = () => { const c = $(".bar", el); if (c) (side.matches ? scr : c).append($("#snd"), $("#fs")) };
   if (embed) {
     $("#film").addEventListener("click", () => {
       onBlock = e => {
@@ -365,9 +364,6 @@ function openProject(i) {
       scr.prepend(f);
     });
   } else {
-    sides(); side.addEventListener("change", sides);
-    tuck = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("tuck", !e.isIntersecting && e.boundingClientRect.top < 200)), { rootMargin: "-70px 0px 0px", threshold: .99 }); // they fade before they reach the header
-    tuck.observe($("#snd")); tuck.observe($("#fs"));
     for (const ev of ["waiting", "seeking", "loadstart"]) v.addEventListener(ev, () => hang(v.readyState < 3));
     for (const ev of ["playing", "canplay", "seeked", "error"]) v.addEventListener(ev, () => hang(false));
     hang(v.readyState < 3);
@@ -389,10 +385,10 @@ function openProject(i) {
     seek.addEventListener("input", () => { if (v.duration) v.currentTime = seek.value / 1000 * v.duration });
     const toggle = () => v.paused ? play(v) : v.pause();
     pp.addEventListener("click", toggle); v.addEventListener("click", toggle);
-    snd.addEventListener("click", () => { v.muted = !v.muted; snd.setAttribute("aria-pressed", !v.muted); if (!v.muted) play(v) });
+    snd.addEventListener("click", () => { v.muted = !v.muted; snd.classList.toggle("on", !v.muted); $("span", snd).textContent = v.muted ? "Sound off" : "Sound on"; if (!v.muted) play(v) });
     $("#fs").addEventListener("click", () => { const r = v.requestFullscreen ? v.requestFullscreen() : v.webkitEnterFullscreen?.(); r?.catch?.(() => {}) });
   }
-  return () => { removeEventListener("resize", size); side.removeEventListener("change", sides); tuck?.disconnect(); clearTimeout(slow); if (onBlock) document.removeEventListener("securitypolicyviolation", onBlock); if (v !== carry) v.pause(); shut?.(); el.textContent = "" };
+  return () => { removeEventListener("resize", size); clearTimeout(slow); if (onBlock) document.removeEventListener("securitypolicyviolation", onBlock); if (v !== carry) v.pause(); shut?.(); el.textContent = "" };
 }
 // A still grows out of its place in the grid; the page behind it blurs. Arrow keys and Escape work too.
 function openStill(p, k, shots) {
