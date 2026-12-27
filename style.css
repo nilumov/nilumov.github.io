@@ -445,7 +445,10 @@ body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
 .pup .legs line { stroke: #fff; stroke-width: 8 } .pup .legs line:first-child { stroke: #050505; stroke-width: 14 }
 .pup .lead { fill: none; stroke-width: 3 } .pup .lead.edge { stroke: #fff; stroke-width: 7 }
 .pup :is(.legs, .lead), .pup:is(.pop, .look, .chase, .bite, .walk, .reel) :is(.near, .far) { visibility: hidden } .pup:is(.pop, .look, .chase, .bite, .walk, .reel) .legs, .pup:is(.walk, .reel) .lead { visibility: inherit }
-.pup :is(.snap, .brow, .doze), .pup:is(.struggle, .bite, .walk, .reel) .smile, .pup:is(.struggle, .sit) .eye { visibility: hidden } .pup.bit .snap, .pup:is(.struggle, .bite) .brow, .pup:is(.struggle, .sit) .doze { visibility: inherit }
+.pup :is(.snap, .brow, .doze), .pup:is(.struggle, .bite, .walk, .reel, .rest) .smile, .pup:is(.struggle, .sit) .eye { visibility: hidden } .pup.bit .snap, .pup:is(.struggle, .bite) .brow, .pup:is(.struggle, .sit) .doze { visibility: inherit }
+/* The string when it snaps */
+.snapped { position: fixed; inset: 0; z-index: 12; pointer-events: none } .snapped svg { display: block; width: 100%; height: 100% }
+.snapped path { fill: none; stroke: #050505; stroke-width: 1.7; stroke-linecap: round } .snapped .edge { stroke: #fff; stroke-width: 4 } .snapped .spark { stroke-width: 2; filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff) }
 /* The treat in the Contact box: only what is left of the box shows. It stays in while the dog is climbing out. */
 .treat { position: fixed; z-index: 11; width: 34px; height: 20px; margin: -10px 0 0 -34px; pointer-events: none; clip-path: inset(-12px 0 -12px -12px) }
 .treat svg { display: block; width: 34px; overflow: visible; fill: #fff; stroke: #050505; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff); transform: translateX(42px); visibility: hidden; transition: transform .3s cubic-bezier(.5, 0, .8, .4), visibility 0s .3s }

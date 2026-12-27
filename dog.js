@@ -1,13 +1,15 @@
 /* The dog on the homepage and on All work. Three seconds after the page has loaded, a box draws itself around "Contact" in the menu and
    something inside struggles to get out for a second: the box bulges and a nose shows. Then it bursts out to the left with a cloud,
-   sees the cursor and walks to it. If the mouse moves, it keeps walking after it. Once there it bites the cursor, keeps hold,
+   sees the cursor and walks to it. If the mouse moves, it keeps walking after it. Once there it bites the cursor
    and walks to "All work" at the same pace with the cursor on a lead, up beside the box, and draws the cursor in until it
    hovers over it. Then it vanishes in a cloud. It only ever walks: no leaps or hops. It never clicks: if the visitor clicks
    while the cursor rests there, that opens All work. It comes once per page load on each of the two. A mouse press or a scroll while it holds on,
    or Escape, sends it away. Mouse only, and off when the visitor prefers reduced motion.
+   The mouse stays the visitor's: pull away and the string stretches, then snaps. The dog sits for five seconds and tries again.
    On the homepage it leads to All work, and on All work it leads to Archive (LEADS in app.js). Below, "All work" means either.
    To take it out, remove this file's line from index.html. */
 {
+const TUG = 70, REST = 5000; // how far the mouse has to pull, in pixels, to snap the string, and how long the dog then sits
 const AFTER = 3000, HOLD = 3000; // milliseconds: before it comes out, and how long the cursor stays over All work
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k, sway = x => x * x * (3 - 2 * x);
@@ -52,7 +54,7 @@ window.dogIn = (cursor, { box, goal, here }) => {
   const to = s => { state = s; t = 0; turned = -400; el.className = `pup ${s}` };
   const letGo = () => { box.classList.remove("pen"); box.style.transform = ""; goal.classList.remove("pen"); cursor.drop() };
   const stop = () => { state = "gone"; clearInterval(poll); cancelAnimationFrame(raf); evs.abort(); letGo(); el.remove() };
-  const leave = () => { if (["box", "struggle"].includes(state)) return stop(); if (["pop", "look", "chase"].includes(state) || HELD.includes(state)) { letGo(); poof(px + SIZE / 2, py + TALL * K / 2); to("off") } };
+  const leave = () => { if (["box", "struggle"].includes(state)) return stop(); if (["pop", "look", "chase", "rest"].includes(state) || HELD.includes(state)) { letGo(); poof(px + SIZE / 2, py + TALL * K / 2); to("off") } };
   addEventListener("keydown", e => { if (e.key === "Escape") leave() }, sig);
   addEventListener("wheel", () => { busy = performance.now(); if (HELD.includes(state)) leave() }, { passive: true, ...sig });
   addEventListener("pointerdown", () => { busy = performance.now(); if (HELD.includes(state) && state !== "sit") leave() }, sig);
@@ -65,6 +67,22 @@ window.dogIn = (cursor, { box, goal, here }) => {
   const over = () => { const r = goal.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }; // where the cursor ends up
   const seat = () => { const r = goal.getBoundingClientRect(), m = mouth(1); return [r.left - 17 - m[0], r.top + r.height / 2 + 7 - m[1]] }; // where the dog ends up: left of the box, facing it
   const out = () => [den.left - 85, den.mid + 11]; // where it lands: just left of the box, under the menu
+  // Pulling: the cursor leans towards the mouse, up to the point where the string snaps
+  const tug = () => { const a = [cursor.mouse[0] - held[0], cursor.mouse[1] - held[1]]; return { far: Math.hypot(...a), x: a[0] * .45, y: a[1] * .45 } };
+  const snap = () => { broken(pose(0)[2]); letGo(); to("rest") };
+  // The two halves of the string whip back, one to the dog and one to the cursor, with a few sparks where it broke
+  const broken = a => {
+    const s = document.createElement("div"), b = cursor.at, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], t0 = performance.now(); s.className = "snapped"; s.setAttribute("aria-hidden", "true"); s.innerHTML = '<svg><path class="edge"/><path/><path class="spark"/></svg>'; document.body.append(s);
+    const [edge, line, spark] = s.querySelectorAll("path");
+    const half = (p, e, w) => { const x = mix(m[0], p[0], e), y = mix(m[1], p[1], e) + 16 * e * (1 - e), nx = -(y - p[1]) * w, ny = (x - p[0]) * w; return `M${p[0]} ${p[1]}Q${(p[0] + x) / 2 + nx} ${(p[1] + y) / 2 + ny} ${x} ${y}` };
+    const go = () => {
+      const x = (performance.now() - t0) / 380; if (x >= 1) return s.remove();
+      const e = 1 - (1 - x) ** 2, w = .9 * Math.sin(x * 14) * (1 - x), k = 1 - (1 - Math.min(1, x * 1.6)) ** 3;
+      const both = half(a, e, w) + half(cursor.at, e, -w); edge.setAttribute("d", both); line.setAttribute("d", both);
+      spark.setAttribute("d", x > .62 ? "" : [.4, 1.5, 2.7, 3.9, 5.2].map(q => `M${m[0] + Math.cos(q) * mix(5, 15, k)} ${m[1] + Math.sin(q) * mix(5, 15, k)}L${m[0] + Math.cos(q) * mix(9, 20, k)} ${m[1] + Math.sin(q) * mix(9, 20, k)}`).join(""));
+      requestAnimationFrame(go);
+    }; go();
+  };
   const watch = () => { const dx = cursor.mouse[0] - px - SIZE / 2, dy = cursor.mouse[1] - py - 20, d = Math.hypot(dx, dy) || 1; eye.setAttribute("transform", `translate(${2 * Math.sign(turn) * dx / d} ${2 * dy / d})`) };
   const look = way => { if (way !== face && t - turned > 400) { face = way; turned = t } }; // turns round, but not back and forth
   const poof = (x, y, blow) => { const cloud = document.createElement("div"); cloud.className = blow ? "poof blow" : "poof"; cloud.setAttribute("aria-hidden", "true"); cloud.innerHTML = cloudy(blow); cloud.style.left = x + "px"; cloud.style.top = y + "px"; document.body.append(cloud); setTimeout(() => cloud.remove(), 1000) };
@@ -91,7 +109,7 @@ window.dogIn = (cursor, { box, goal, here }) => {
 
   const frame = now => {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(50, now - then), mouse = cursor.mouse; then = now; t += dt;
+    const gap = now - then, dt = Math.min(50, gap), mouse = cursor.mouse; then = now; t += Math.min(250, gap); // steps stay small when frames are slow, but the waits stay true
     up += ((["pop", "look", "chase", "bite", "walk"].includes(state) ? 1 : 0) - up) * (1 - Math.exp(-dt / 90)); // up on its legs, or sitting
     let size = 1, lean = 0, right = 0, low = 0; lift = nod = 0;
     turn += (face - turn) * (1 - Math.exp(-dt / 45));
@@ -118,11 +136,15 @@ window.dogIn = (cursor, { box, goal, here }) => {
       const at = cursor.at; if ((at[0] - px - SIZE / 2) * face < -14) look(-face);
       const [, , jaw] = pose(0), dx = at[0] - jaw[0], dy = at[1] - jaw[1], d = Math.hypot(dx, dy), go = cursor.on ? Math.min(d, stride(dt)) : 0;
       if (d > .5) { px += dx / d * go; py += dy / d * go } tread(go); watch();
-      if (d < 5 && cursor.on) { ring = [...at]; to("bite") }
+      if (d < 5 && cursor.on) { ring = [...at]; held = [...mouse]; to("bite") }
+    } else if (state === "rest") {
+      // The string broke: it sits down where it is, watches the cursor, and then has another go.
+      lift = -7 * up; if (t > 500) look(mouse[0] > px + SIZE / 2 ? 1 : -1); watch(); if (t > REST) to("chase");
     } else if (state === "bite") {
-      // Takes it in its teeth. From here on it keeps hold, wherever the mouse goes.
+      // Takes it in its teeth. From here on, pulling the mouse away snaps the string.
+      const h = tug(); if (h.far > TUG) return snap();
       el.classList.toggle("bit", t < 220);
-      const [, , jaw] = pose(0), k = 1 - Math.exp(-dt / 60); px += (ring[0] - jaw[0]) * k; py += (ring[1] - jaw[1]) * k; cursor.put(...ring);
+      const [, , jaw] = pose(0), k = 1 - Math.exp(-dt / 60); px += (ring[0] - jaw[0]) * k; py += (ring[1] - jaw[1]) * k; cursor.put(ring[0] + h.x, ring[1] + h.y);
       if (t > 350) {
         const f = py + TALL * K, z = seat(), low = floor() - TALL * K; drop = f - 11 - ring[1]; ring[1] = f;
         // It ends left of the box with the cursor trailing on the right, so from the left it goes round under the box first.
@@ -130,23 +152,25 @@ window.dogIn = (cursor, { box, goal, here }) => {
       }
     } else if (state === "walk") {
       // Walks to the box around All work. The cursor sinks to the ground, the lead goes tight, and it is dragged along.
+      const h = tug(); if (h.far > TUG) return snap();
       const [ax, ay] = path[0], dx = ax - px, dy = ay - py, d = Math.hypot(dx, dy) || 1e-6, go = Math.min(d, stride(dt));
       if (Math.abs(dx) > 14) look(Math.sign(dx));
       px += dx / d * go; py += dy / d * go; tread(go);
       const [mx, my, jaw] = pose(4), f = py + TALL * K, bx = ring[0] - jaw[0], by = ring[1] - f, l = Math.hypot(bx, by), k = l > REACH ? REACH / l : 1;
       ring = [jaw[0] + bx * k, f + by * k]; drop *= Math.exp(-dt / 140); // ring: the spot on the ground under the cursor
-      const cx = ring[0], cy = ring[1] - 11 - drop; cursor.put(cx, cy); leash(mx, my, cx, cy, 4 + clamp(REACH - l, 0, 30) * .3);
+      const cx = ring[0] + h.x, cy = ring[1] - 11 - drop + h.y; cursor.put(cx, cy); leash(mx, my, cx, cy, (4 + clamp(REACH - l, 0, 30) * .3) * (1 - h.far / TUG));
       goal.classList.toggle("pen", path.length === 1);
-      if (d < (path.length > 1 ? 8 : 1)) { path.shift(); if (!path.length) { from = [cx, cy]; span = clamp(Math.hypot(over()[0] - cx, over()[1] - cy) / PACE * 1500, 900, 2200); to("reel") } }
+      if (d < (path.length > 1 ? 8 : 1)) { path.shift(); if (!path.length) { from = [cx - h.x, cy - h.y]; span = clamp(Math.hypot(over()[0] - cx, over()[1] - cy) / PACE * 1500, 900, 2200); to("reel") } }
     } else if (state === "reel") {
       // Turns to the box and draws the cursor in, slowly, until it hovers over it.
+      const h = tug(); if (h.far > TUG) return snap();
       const g = over(), x = clamp((t - 200) / span, 0, 1), e = sway(x); look(1); [px, py] = seat();
       const [mx, my] = pose(-5 * Math.sin(Math.PI * x)); ring = [mix(from[0], g[0], e), mix(from[1], g[1], e)];
-      cursor.put(...ring, x > .95); leash(mx, my, ...ring, 4);
+      const c = [ring[0] + h.x * (1 - e), ring[1] + h.y * (1 - e)]; cursor.put(...c, x > .95); leash(mx, my, ...c, 4 * (1 - h.far / TUG));
       if (x === 1) { held = [...mouse]; to("sit") }
     } else if (state === "sit") {
       [px, py] = seat(); cursor.put(...over(), true);
-      if (t > HOLD || t > 1200 && Math.hypot(mouse[0] - held[0], mouse[1] - held[1]) > 110) return leave();
+      if (t > HOLD || tug().far > TUG) return leave();
     } else if (state === "off") { if (t > 130) return stop() } // the cloud has covered it
     el.style.cssText = `--w:${SIZE * size}px;visibility:visible;transform:translate(${px}px,${py}px);${right || low ? `clip-path:inset(-60px ${right || -60}px ${low || -60}px -60px)` : ""}`;
     svg.style.transform = `scaleX(${turn})`; top.setAttribute("transform", `translate(0 ${lift}) rotate(${nod} 45 88)`); all.setAttribute("transform", `rotate(${lean} ${MOUTH})`);
