@@ -324,13 +324,14 @@ function embedUrl(p) {
 const outUrl = p => p.youtube ? `https://www.youtube.com/watch?v=${encodeURIComponent(p.youtube)}` : p.vimeo ? `https://vimeo.com/${p.vimeo}` : "";
 function openProject(i) {
   const p = PG[i], nx = i < N ? P[(i + 1) % N] : PG[i + 1] || P[0], pv = i < N ? P[(i - 1 + N) % N] : i === N ? P[N - 1] : PG[i - 1], el = $("#v-project"), embed = embedUrl(p), site = p.youtube ? "YouTube" : "Vimeo";
+  const post = feed.find(w => w.p === p) || {}, facts = [["Location", post.place], ["Posted", post.date], ...(p.credits || [])].filter(f => f[1]);
   grade(i);
   el.innerHTML = `
     <div class="screen${p.shape ? " shaped" : p.film ? " wide" : ""}"${p.shape ? ` style="--ar:${esc(p.shape)}"` : ""}${embed ? "" : ` data-cur="Pause"`}><video muted loop playsinline poster="${esc(p.still)}" src="${esc(p.film || p.clip)}"></video>${embed ? `<button class="playbig" id="film" data-cur="Play"><b>Play film, ${esc(p.length)}</b></button>` : ""}<div class="rails" aria-hidden="true"><i></i><i></i><i></i><i></i></div>${GATE}</div>
     ${embed ? "" : `<div class="bar"><button id="pp" class="bx">Play</button><div class="scrub">${"<i></i>".repeat(innerWidth < 700 ? 50 : 100)}<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in film"><span class="tc" aria-hidden="true"></span></div><button id="snd" class="bx" aria-pressed="false"><span>Sound<i></i></span></button><button id="fs" class="bx">Fullscreen</button></div>`}
     <h1 class="any ptitle" tabindex="-1" aria-label="${esc(p.title)}"></h1>
     <div class="info rv"><div><p>${[p.client === p.title ? "" : p.client, p.type, p.length].filter(Boolean).map(esc).join("<br>")}</p>${p.about ? `<p>${esc(p.about)}</p>` : ""}${embed ? `<p><a class="out bx" href="${esc(outUrl(p))}" target="_blank" rel="noopener">Watch on ${site}</a></p>` : p.watch ? `<p><a class="out bx" href="${esc(p.watch[1])}" target="_blank" rel="noopener">Watch on ${esc(p.watch[0])}</a></p>` : ""}</div>
-    ${p.credits ? `<dl>${p.credits.map(([r, n], j) => `<div style="--i:${j}"><dt>${esc(r)}</dt><dd>${esc(n)}</dd></div>`).join("")}</dl>` : ""}</div>
+    ${facts.length ? `<dl>${facts.map(([r, n], j) => `<div style="--i:${j}"><dt>${esc(r)}</dt><dd>${esc(n)}</dd></div>`).join("")}</dl>` : ""}</div>
     ${p.stills ? `<div class="stills rv">${p.stills.map((s, k) => `<button class="shot" aria-label="Open still ${k + 1} of ${p.stills.length}"><img src="${esc(s)}" alt="Still from ${esc(p.title)}"></button>`).join("")}</div>` : ""}
     <nav class="pair" aria-label="More films">${[[pv, "prev", "Previous"], [nx, "next", "Next"]].map(([q, c, t]) => `<a class="half ${c} rv" href="#${q.slug}"><img src="${esc(q.still)}" alt=""><span>${t} film</span><span class="any" aria-label="${esc(q.title)}">${chars(q.title)}</span></a>`).join("")}${GATE.replace("rim", "rim rv")}</nav>`;
   const v = $("video", el), h = $(".ptitle", el), scr = $(".screen", el);

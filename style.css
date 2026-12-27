@@ -164,7 +164,7 @@ header { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; justify-c
 .info p { white-space: pre-line; margin: 0 0 14px; font-size: 15px; line-height: 1.65; max-width: 46ch }
 .info dl { margin: 0; columns: 2; column-gap: 40px }
 .info dl div { break-inside: avoid; padding-bottom: 16px }
-dt { color: var(--dim) } dd { margin: 0; font-size: 15px }
+dt { color: var(--dim) } dd { margin: 0; font-size: 15px; white-space: pre-line }
 .stills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px }
 .shot { display: block; width: 100%; overflow: hidden }
 .shot img { width: 100%; display: block; aspect-ratio: 2.39; object-fit: cover; transition: scale .35s ease-out, filter .25s }
