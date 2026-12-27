@@ -11,7 +11,7 @@ const AFTER = 3000, HOLD = 3000; // milliseconds: before it comes out, and how l
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k, sway = x => x * x * (3 - 2 * x);
 const WIDE = 100, TALL = 94, MOUTH = [84, 57], HEAD = 88, SIZE = 54, SMALL = .88, K = SIZE / WIDE; // HEAD: how far out of the box it can squeeze; SMALL: its size inside the box
-const PACE = 82.5, REACH = 50, STEP = 9; // the walk: pixels a second, the length of the lead in pixels, and how far a paw reaches in the drawing's units
+const PACE = 95, REACH = 50, STEP = 9; // the walk: pixels a second, the length of the lead in pixels, and how far a paw reaches in the drawing's units
 const HIPS = [[41, .5], [62, 0], [34, 0], [56, .5]]; // where each leg sits, and when it steps. Far legs first; opposite legs move together
 // A round, sleepy puppy with one black ear and one white. "doze" is its eyes shut.
 const DRAWING = `<svg viewBox="0 0 ${WIDE} ${TALL}"><g class="all">
