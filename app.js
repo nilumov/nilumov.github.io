@@ -127,7 +127,7 @@ const types = ["All", ...order, ...used.filter(t => !order.includes(t))];
 const many = t => t === "All" ? t : t.endsWith("y") ? t.slice(0, -1) + "ies" : t + "s"; // Documentary, Documentaries
 let kind = "All", pick = 0;
 filters.innerHTML = types.map(t => `<button data-t="${esc(t)}" aria-pressed="${t === "All"}"><em></em>${esc(many(t))} <span><i>[</i>${count(t)}<i>]</i></span></button>`).join("");
-rows.innerHTML = listed.map((w, i) => `<li><a ${w.p ? `href="#${w.p.slug}"` : `href="${esc(w.link)}" target="_blank" rel="noopener"`} data-i="${i}"><span class="end"><b>[${two(i + 1)}]</b></span><strong class="any">${esc(w.title)}</strong><span>${esc(w.client || w.type)}${w.p ? "" : ", on Instagram"}</span><span class="end"><b>${esc(w.length)}</b></span></a></li>`).join("");
+rows.innerHTML = listed.map((w, i) => `<li><a ${w.p ? `href="#${w.p.slug}"` : `href="${esc(w.link)}" target="_blank" rel="noopener"`} data-i="${i}"><span class="end"><b>[${two(i + 1)}]</b></span><strong class="any">${esc(w.title)}</strong><span>${esc(w.client || w.type)}</span><span class="end"><b>${esc(w.length)}</b></span></a></li>`).join("");
 const links = $$("a", rows);
 
 const FRAG = `precision mediump float;
