@@ -497,14 +497,17 @@ body[data-view] header .bx:is(.pen, .offer)::before { background-size: 50% 1px, 
 .spot { position: absolute; left: 0; right: 0; z-index: 2; translate: 0 -50%; display: grid; place-items: center; pointer-events: none }
 .spot > * { grid-area: 1 / 1; transition: opacity .3s } .spot svg { width: min(var(--room, 200px) * .62, 260px); fill: currentColor; overflow: visible } .spot p { line-height: 1; --w: 120 } .spot .off { opacity: 0; transition: opacity .16s } .spot .off .ch { animation: none } .spot .ch { animation-duration: .7s }
 .wall .spot { opacity: 1; visibility: visible; transition: opacity .6s .35s }
+/* The logo on its way between the two layouts: black over the white field, white over the dark */
+.stage.rides .spot { opacity: 1; visibility: visible; transition: none; mix-blend-mode: difference; color: #fff; z-index: 0 } .rides .mark svg { opacity: 0 }
+.stage.shift .stack { z-index: 1 } .stage.shift :is(.now, .slate) { z-index: 2 } /* the films pass over the logo */
 .lit-one .spot svg { opacity: 0 }
-.stage.wall :is(.now, .ruler, .gate), .stage.wall:not(.lit-one) .slate { opacity: 0 !important; visibility: hidden }
-.wall .stack a { translate: calc(var(--mx, 0px) * var(--z, 1)) calc(var(--my, 0px) * var(--z, 1)); transition: translate .9s var(--ease) }
-.wall .stack :is(img, video) { transition: filter .35s }
+.stage.wall :is(.now, .ruler, .gate), .stage.wall:not(.lit-one) .slate { opacity: 0 !important; visibility: hidden; transition: opacity .25s, visibility 0s .25s }
+.gate { transition: opacity .35s } .stage.shift .gate, .stage.shift:not(.near) :is(.now, .slate) { opacity: 0 !important } .stage.shift:not(.wall) .ruler { transition: opacity .5s .5s }
+.stack a { transition: translate .9s var(--ease) } .wall .stack a { translate: calc(var(--mx, 0px) * var(--z, 1)) calc(var(--my, 0px) * var(--z, 1)) }
+.stack :is(img, video) { transition: filter .35s }
 .stage.wall.lit-one .stack a:not(.on) :is(img, video) { filter: grayscale(1) brightness(.36) }
 .ring { --off: -9px; --arm: 15px; --thick: 2px; z-index: 2; translate: calc(var(--mx, 0px) * var(--z, 1)) calc(var(--my, 0px) * var(--z, 1)); transition: translate .9s var(--ease) }
 .wall.lit-one .ring { opacity: 1; visibility: visible } .wall.lit-one .ring i { animation: corner .45s var(--soft) both } @keyframes corner { from { scale: 0; opacity: 0 } }
-.stage .stack a { transition-property: transform, clip-path, opacity, translate; transition-duration: 0s } .stage.wall .stack a { transition-duration: 0s, 0s, 0s, .9s } .stage.shift .stack a { transition-duration: .95s, .95s, .6s, .9s; transition-timing-function: var(--turn) } .shift .mark { transition: transform .7s var(--turn) }
 .go-out :is(.spot, .ring) { animation: gone .4s both } .go-in .wall .spot { animation: come .9s both .3s }
 
 /* Looks, on every page. Log: flat, the way it comes off the camera */

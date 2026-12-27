@@ -62,7 +62,7 @@ function measure() {
 // The stack trails the scroll slightly, so it has weight. draw() jumps straight there; draw(true) eases.
 function draw(ease) {
   queued = false;
-  if (view !== "home" || wall) return;
+  if (view !== "home" || wall || moving && ease === true) return;
   const goal = clamp(scrollY / step, 0, N - 1), now_ = performance.now(), dt = Math.min(60, now_ - then); then = now_;
   pos = ease === true && !still.matches ? pos + (goal - pos) * (1 - Math.exp(-dt / 95)) : goal;
   if (Math.abs(goal - pos) < .0006) pos = goal; else ask();
@@ -160,20 +160,56 @@ function light(k) {
   $$("i", ring).forEach(c => c.getAnimations().forEach(a => { a.currentTime = 0; a.play() })); // the corners draw again round each film
 }
 tiles.forEach((f, k) => {
-  f.addEventListener("pointerenter", e => { if (wall && view === "home" && e.pointerType === "mouse") light(k) });
-  f.addEventListener("focus", () => { if (wall && f.matches(":focus-visible")) light(k) });
+  f.addEventListener("pointerenter", e => { if (wall && !moving && view === "home" && e.pointerType === "mouse") light(k) });
+  f.addEventListener("focus", () => { if (wall && !moving && f.matches(":focus-visible")) light(k) });
   for (const ev of ["pointerleave", "blur"]) f.addEventListener(ev, e => { if (wall && view === "home" && e.pointerType !== "touch") { clearTimeout(cooling); cooling = setTimeout(() => light(-1), 450) } });
 });
 // The wall leans a little away from the mouse, some films more than others
 stage.addEventListener("pointermove", e => { if (wall && e.pointerType === "mouse" && !still.matches) { stage.style.setProperty("--mx", (.5 - e.clientX / innerWidth) * 26 + "px"); stage.style.setProperty("--my", (.5 - e.clientY / innerHeight) * 20 + "px") } }, { passive: true });
 // Without a mouse, the films take turns
-setInterval(() => { if (wall && view === "home" && !hover.matches && !still.matches && !document.hidden && !root.matches(".go-in, .go-out")) light((lit + 1) % Math.min(12, tiles.length)) }, 3200);
+setInterval(() => { if (wall && !moving && view === "home" && !hover.matches && !still.matches && !document.hidden && !root.matches(".go-in, .go-out")) light((lit + 1) % Math.min(12, tiles.length)) }, 3200);
+// Switching is one continuous move: the films deal out from behind the main one, or gather back under it, while the white
+// field slides away and the logo rides from the top of the page to the middle of the wall. It can be turned round half way.
+let moving = null;
+const middle = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, r.height * 2358 / 1503) });
 function layout(on) {
   if (on === wall) return;
-  const at = Math.max(0, shown); homeAt = at; light(-1); wall = on; stage.classList.add("shift"); stage.classList.toggle("wall", on);
-  if (!on) tiles.forEach(f => { f.style.clipPath = "inset(0% 0%)"; if (f.matches(".more")) f.style.opacity = 0 });
+  const at = Math.max(0, shown), half = moving, big = $("svg", mark), small = $("svg", spot), rides = on ? pos < .35 : at === 0, EASE = "cubic-bezier(.7,0,.16,1)", MS = 1050;
+  const was = tiles.map(f => { const c = getComputedStyle(f); return { seen: c.visibility === "visible" && +c.opacity > .01, transform: c.transform, clipPath: c.clipPath === "none" ? "inset(0% 0%)" : c.clipPath, opacity: +c.opacity } });
+  const field = getComputedStyle(mark).transform, logo = middle((half?.rides || !on ? small : big).getBoundingClientRect());
+  if (half) { clearTimeout(half.late); half.runs.forEach(x => x.cancel()) }
+  moving = null; light(-1); homeAt = at; wall = on; stage.classList.toggle("wall", on);
+  if (!on) tiles.forEach(f => f.style.clipPath = "inset(0% 0%)");
   measure(); scrollTo({ top: on ? 0 : at * step, behavior: "instant" }); if (!on) { shown = -1; draw() }
-  clearTimeout(layout.t); layout.t = setTimeout(() => { stage.classList.remove("shift"); if (!wall) tiles.slice(N).forEach(f => f.style.visibility = "hidden") }, 1100);
+  const settle = () => { stage.classList.remove("shift", "rides"); if (!wall) tiles.slice(N).forEach(f => { f.style.visibility = "hidden"; f.style.opacity = 0 }) };
+  if (still.matches) return settle();
+  stage.classList.add("shift"); stage.classList.toggle("rides", rides);
+  const runs = [], go = (el, from, to, delay = 0) => { const x = el.animate([from, to], { duration: MS, delay, easing: EASE, fill: "backwards" }); runs.push(x); return x };
+  const far = Math.hypot(innerWidth, innerHeight) / 2, rest = middle((on ? small : big).getBoundingClientRect()); // where the logo ends up, measured before anything moves
+  tiles.forEach((f, k) => {
+    const s = f.style, home = !wall && (k >= N || Math.abs(k - at) >= 3), tuck = { transform: "translate(0px, 0px) scale(.5)", opacity: 1 };
+    if (on && s.visibility === "hidden") return;
+    const to = home ? { ...tuck, clipPath: was[k].clipPath } : { transform: s.transform, clipPath: s.clipPath, opacity: +s.opacity };
+    const from = was[k].seen ? { transform: was[k].transform, clipPath: was[k].clipPath, opacity: was[k].opacity } : { ...tuck, clipPath: to.clipPath };
+    const zIndex = k === at ? 20 : home || !was[k].seen ? 10 : 9 - Math.min(7, Math.abs(k - at)), spread = f.at ? Math.hypot(f.at[0] + f.at[2] / 2 - innerWidth / 2, f.at[1] + f.at[3] / 2 - innerHeight / 2) / far : 0;
+    // The main film leads, the others follow a touch later the further they go
+    const x = go(f, { ...from, zIndex, visibility: "visible" }, { ...to, zIndex, visibility: "visible" }, k === at ? 0 : 40 + 110 * (on ? spread : 1 - spread));
+    if (home) x.effect.updateTiming({ fill: "both" }); // stays under the main film until everything has landed
+  });
+  if (rides || field !== getComputedStyle(mark).transform) go(mark, { transform: field, visibility: "visible" }, { transform: mark.style.transform, visibility: "visible" });
+  if (rides) {
+    const base = middle(small.getBoundingClientRect()), put = m => `translate(${m.x - base.x}px, ${m.y - base.y}px) scale(${m.w / base.w})`;
+    go(small, { transform: put(logo) }, { transform: put(rest) }).effect.updateTiming({ fill: "both" });
+  }
+  // The title rolls in once the films are nearly home
+  if (!on) { now.textContent = ""; slate.forEach(s => s.textContent = "") }
+  const mine = moving = { rides, runs, late: on ? 0 : setTimeout(() => { if (moving === mine) { stage.classList.add("near"); shown = -1; draw() } }, MS * .62) };
+  stage.classList.remove("near");
+  Promise.all(runs.map(x => x.finished)).then(() => {
+    if (moving !== mine) return;
+    moving = null; settle(); stage.classList.remove("near"); runs.forEach(x => x.cancel());
+    if (wall) { const k = tiles.findIndex(f => f.matches(":hover")); if (k >= 0 && hover.matches) light(k) } else { then = performance.now() - 16; ask() }
+  }).catch(() => {});
 }
 
 /* The two lists on the right: how the homepage is laid out, and the look, which stays on from page to page */
