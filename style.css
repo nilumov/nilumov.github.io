@@ -122,7 +122,10 @@ header { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; justify-c
 .posts h2 { font-size: clamp(21px, 1.9vw, 28px); --w: 84; line-height: 1.15; white-space: nowrap; padding-top: 14px; transition: font-variation-settings .45s var(--ease) }
 .posts p { margin: 0 }
 .posts .meta { color: var(--dim); padding-top: 8px }
-.meta i { display: inline-block; width: 14px }
+.posts .meta { container-type: inline-size }
+.meta span { font-size: clamp(8.6px, 3cqw, 13px) } /* long lines shrink to fit the tile */
+.meta i { display: inline-block; width: .85em }
+.meta b { font-weight: inherit; margin-left: .85em; padding-left: .85em; border-left: 1px solid }
 /* One line each, so every film takes up the same space */
 .posts :is(.meta, .cap) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .posts .cap { font-size: clamp(11px, 3.4vw, 14px); line-height: 1.6; height: calc(1.6em + 12px); padding-top: 12px }

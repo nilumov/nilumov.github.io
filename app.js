@@ -292,9 +292,10 @@ function openArchive() {
 
 /* ── All work: every post, newest first ───────────────── */
 const posts = $(".posts");
+const city = s => { const [a, ...more] = s.split("\n"); return a.replace(/, (?!ON$)[A-Z]{2}$/, "") + (more.length ? ` +${more.length}` : "") }; // "Saline, MI" is "Saline" on a tile; Canada keeps its ON, so London isn't taken for England
 posts.innerHTML = feed.map((w, i) => `<li class="rv" style="--g:${esc(w.grade)};--c:${i % 3}"><a data-i="${all.indexOf(w)}" ${w.p ? `href="#${w.p.slug}"` : `href="${esc(w.link)}" target="_blank" rel="noopener"`}>
   <div class="pic">${w.still ? `<img src="${esc(w.still)}" alt="" loading="lazy">` : `<b class="any" aria-hidden="true">${esc(w.title)}</b>`}</div>
-  <h2 class="any${w.title.length > 18 ? " long" : ""}">${esc(w.title)}</h2><p class="meta">${[w.date, w.type, w.length].filter(Boolean).map(esc).join("<i></i>")}</p>
+  <h2 class="any${w.title.length > 18 ? " long" : ""}">${esc(w.title)}</h2><p class="meta"><span>${[w.date, w.type, w.length].filter(Boolean).map(esc).join("<i></i>")}${w.place ? `<b>${esc(city(w.place))}</b>` : ""}</span></p>
   <p class="cap">${esc(w.line || w.caption || w.client || "")}</p><p class="go">${w.p ? "Watch film" : "Watch on Instagram"}</p></a></li>`).join("");
 // A tile plays its loop while the cursor is on it.
 if (!still.matches) $$("a", posts).forEach(a => {
