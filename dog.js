@@ -5,7 +5,7 @@
    hovers over it. Then it vanishes in a cloud. It only ever walks: no leaps or hops. It never clicks: if the visitor clicks
    while the cursor rests there, that opens All work. It comes once per page load on each of the two. A mouse press or a scroll while it holds on,
    or Escape, sends it away. Mouse only, and off when the visitor prefers reduced motion.
-   The mouse stays the visitor's: pull away and the string stretches, then snaps. The dog sits for five seconds and tries again.
+   The mouse stays the visitor's: pull away and the string stretches, then snaps. The dog curls up for five seconds, watching, and tries again.
    On the homepage it leads to All work, and on All work it leads to Archive (LEADS in app.js). Below, "All work" means either.
    To take it out, remove this file's line from index.html. */
 {
@@ -16,25 +16,32 @@ const mix = (a, b, k) => a + (b - a) * k, sway = x => x * x * (3 - 2 * x);
 const WIDE = 100, TALL = 94, MOUTH = [84, 57], HEAD = 88, SIZE = 54, SMALL = .88, K = SIZE / WIDE; // HEAD: how far out of the box it can squeeze; SMALL: its size inside the box
 const PACE = 95, REACH = 50, STEP = 9; // the walk: pixels a second, the length of the lead in pixels, and how far a paw reaches in the drawing's units
 const HIPS = [[41, .5], [62, 0], [34, 0], [56, .5]]; // where each leg sits, and when it steps. Far legs first; opposite legs move together
-// A round, sleepy puppy with one black ear and one white. "doze" is its eyes shut.
+// A tiny white puppy: a big round head, one floppy black ear, hardly any face, and a blue collar. "doze" is its eyes shut.
+// "curl" is the same puppy curled up on the floor, for when it rests.
 const DRAWING = `<svg viewBox="0 0 ${WIDE} ${TALL}"><g class="all">
-  <g class="legs">${HIPS.map(() => `<g><line/><line/></g>`).join("")}</g>
-  <g class="top"><path class="tail" d="M27 75C18 68 10 71 12 77C14 83 22 82 28 82Z"/>
-  <g class="far"><ellipse class="leg a" cx="43" cy="87" rx="6.5" ry="4.6"/><ellipse class="leg b" cx="60" cy="87" rx="6.5" ry="4.6"/></g>
-  <path class="body" d="M34 56C21 63 18 84 32 87H53C66 85 66 66 58 57Z"/>
-  <g class="near"><ellipse class="leg b" cx="33" cy="88" rx="7" ry="4.8"/><ellipse class="leg a" cx="53" cy="88" rx="7" ry="4.8"/></g>
+  <g class="up"><g class="legs">${HIPS.map(() => `<g><line/><line/></g>`).join("")}</g>
+  <g class="top"><path class="tail" d="M29 74C21 74 13 69 15 64C17 60 24 63 31 67Z"/>
+  <g class="far"><ellipse class="leg a" cx="43" cy="87" rx="6" ry="4.4"/><ellipse class="leg b" cx="59" cy="87" rx="6" ry="4.4"/></g>
+  <path class="body" d="M37 56C24 61 21 86 34 87H53C67 86 67 66 60 57Z"/>
+  <g class="near"><ellipse class="leg b" cx="34" cy="88" rx="6.500" ry="4.600"/><ellipse class="leg a" cx="53" cy="88" rx="6.500" ry="4.600"/></g>
+  <path class="band" d="M37 63C45 69 55 69 63 64"/>
   <g class="head">
-    <path class="jaw" d="M66 58C68 70 85 69 88 54Z"/>
-    <path class="white" d="M63 12C67 3 80 4 82 12C83 17 80 21 77 22Z"/>
-    <path class="skull" d="M20 38C19 18 38 8 57 9C79 10 94 23 93 40C92 57 73 65 54 64C34 63 21 55 20 38Z"/>
-    <path class="tuft" d="M49 9C47 4 50 1 54 3"/>
-    <g class="eye"><ellipse class="ink" cx="58" cy="35" rx="2.5" ry="3.7"/><ellipse class="ink" cx="82" cy="34" rx="2.3" ry="3.5"/></g>
-    <path class="doze" d="M53 36C56 39 60 39 63 36M78 35C80 38 84 38 86 35"/><path class="brow" d="M52 26L61 29M79 28L86 25"/>
-    <ellipse class="ink" cx="73" cy="43" rx="4.4" ry="3.3"/>
-    <path class="smile" d="M66 50C69 53 73 52 73 49C74 52 78 53 80 49"/>
-    <path class="ear" d="M33 14C19 15 9 32 13 47C16 57 30 55 32 45C34 35 44 23 33 14Z"/>
+    <path class="jaw" d="M68 58C70 68 83 67 86 55Z"/>
+    <path class="skull" d="M23 38C22 19 38 9 58 9C80 9 94 22 93 41C92 57 77 65 58 65C38 65 24 56 23 38Z"/>
+    <g class="eye"><ellipse class="ink" cx="61" cy="36" rx="2.200" ry="3.600"/><ellipse class="ink" cx="81" cy="36" rx="2.100" ry="3.400"/></g>
+    <path class="doze" d="M56 37L64 34.500M78 34.500L85 37"/>
+    <ellipse class="ink" cx="73" cy="45" rx="4" ry="3"/>
+    <path class="ear" d="M38 13C25 11 12 25 13 43C14 56 28 56 31 45C33 35 40 25 38 13Z"/>
   </g>
-  </g><path class="snap" d="M98 24L104 17M103 38L111 36M101 54L108 59"/>
+  </g></g>
+  <g class="curl"><path d="M80 73C88 68 95 73 91 78C89 82 82 82 77 82Z"/>
+    <path d="M36 57C40 40 74 38 82 60C88 77 78 88 62 88H44Z"/><path class="fold" d="M75 63C66 63 61 71 66 80"/>
+    <path class="band" d="M38 52C50 48 63 55 65 66"/>
+    <path d="M18 69C18 54 30 47 43 48C58 49 66 58 65 71C64 84 53 90 40 89C27 89 18 82 18 69Z"/>
+    <path class="nap" d="M33 69L40 66M50 65.500L56 67"/><g class="peek"><ellipse class="ink" cx="37" cy="68" rx="2" ry="3.200"/><ellipse class="ink" cx="54" cy="67" rx="2" ry="3.200"/></g>
+    <ellipse class="ink" cx="47" cy="75" rx="3.600" ry="2.700"/>
+    <path class="ear" d="M26 53C15 52 7 63 8 75C9 86 21 86 23 77C24 69 29 62 26 53Z"/></g>
+  <path class="snap" d="M98 24L104 17M103 38L111 36M101 54L108 59"/>
 </g><path class="lead edge"/><path class="lead"/></svg>`;
 
 // The cloud it pops out with: round puffs that burst outwards and shrink away. Black ones behind white ones make the outline.
@@ -138,7 +145,7 @@ window.dogIn = (cursor, { box, goal, here }) => {
       if (d > .5) { px += dx / d * go; py += dy / d * go } tread(go); watch();
       if (d < 5 && cursor.on) { ring = [...at]; held = [...mouse]; to("bite") }
     } else if (state === "rest") {
-      // The string broke: it sits down where it is, watches the cursor, and then has another go.
+      // The string broke: it curls up where it is, watches the cursor, and then has another go.
       lift = -7 * up; if (t > 500) look(mouse[0] > px + SIZE / 2 ? 1 : -1); watch(); if (t > REST) to("chase");
     } else if (state === "bite") {
       // Takes it in its teeth. From here on, pulling the mouse away snaps the string.

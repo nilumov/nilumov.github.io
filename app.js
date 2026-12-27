@@ -14,7 +14,7 @@ const root = document.documentElement;
 const WAIT = `<div class="hang" aria-hidden="true">${[1, 2].map(k => `<svg viewBox="0 0 2358 499"><use href="#row" fill="${k > 1 ? "url(#instant)" : "#f4f2ee"}"/></svg>`).join("")}</div>`; // the logo develops, like an instant picture, over a film that has to catch up
 const GATE = `<div class="rim" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
 const nameOf = p => p.home || p.title; // what the homepage calls a film
-let view = "home", last = 0, takeoff = null, stopView = () => {};
+let view = "home", homeAt = 0, last = 0, takeoff = null, stopView = () => {};
 const REEL = (S.showreel?.films || []).map(s => PG.find(p => p.slug === s)).filter(p => p?.clip);
 const reelClip = p => p.reel || p.clip, WIDE = 16 / 9;
 let reelNow = null; // the showreel clip on screen, while the showreel is open
@@ -49,6 +49,7 @@ let step = 1, gateH = 1, shown = -1, sizes = [], queued = false, pos = 0, then =
 
 function measure() {
   if (view !== "home") return;
+  if (wall) { $$(".track > b").forEach(b => b.remove()); track.style.height = innerHeight + "px"; return lay() }
   step = innerHeight * .75;
   track.style.height = (N - 1) * step + innerHeight + "px";
   $$(".track > b").forEach(b => b.remove());
@@ -61,7 +62,7 @@ function measure() {
 // The stack trails the scroll slightly, so it has weight. draw() jumps straight there; draw(true) eases.
 function draw(ease) {
   queued = false;
-  if (view !== "home") return;
+  if (view !== "home" || wall) return;
   const goal = clamp(scrollY / step, 0, N - 1), now_ = performance.now(), dt = Math.min(60, now_ - then); then = now_;
   pos = ease === true && !still.matches ? pos + (goal - pos) * (1 - Math.exp(-dt / 95)) : goal;
   if (Math.abs(goal - pos) < .0006) pos = goal; else ask();
@@ -100,17 +101,86 @@ const goTo = i => scrollTo({ top: clamp(i, 0, N - 1) * step, behavior: still.mat
 function ask() { if (!queued && view === "home") { queued = true; requestAnimationFrame(() => draw(true)) } }
 addEventListener("scroll", () => { if (!queued) then = performance.now() - 16; ask() }, { passive: true });
 frames.forEach((f, i) => {
-  f.addEventListener("click", e => { if (i !== shown && e.detail) { e.preventDefault(); goTo(i) } else takeoff = { el: f, media: f.lastChild, pic: P[i].still, slug: P[i].slug } });
-  f.addEventListener("focus", () => { if (f.matches(":focus-visible")) scrollTo({ top: i * step }) });
+  f.addEventListener("click", e => { if (!wall && i !== shown && e.detail) { e.preventDefault(); goTo(i) } else takeoff = { el: f, media: f.lastChild, pic: P[i].still, slug: P[i].slug } });
+  f.addEventListener("focus", () => { if (!wall && f.matches(":focus-visible")) scrollTo({ top: i * step }) });
 });
 addEventListener("keydown", e => {
-  if (view !== "home" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (view !== "home" || wall || e.metaKey || e.ctrlKey || e.altKey) return;
   const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
   if (d) { e.preventDefault(); goTo(shown + d) }
 });
-$(".looks").addEventListener("click", e => {
+/* The other homepage layout: a dark wall with twelve small films spread over it, and the logo in the middle. Point at one and
+   it plays in colour while the rest go grey, and its title takes the logo's place. The homepage's own films move between the
+   two layouts; four more from All work fill the gaps. */
+let wall = false, lit = -1, cooling = 0;
+const spot = $(".spot"), ring = $(".ring"), extra = PG.slice(N).filter(p => p.clip && p.still).slice(0, Math.max(0, 12 - N)), hung = [...P, ...extra];
+$("svg", spot).innerHTML = [0, 1, 2, 3, 4, 5, 6].map(k => `<use href="#row" y="${STEP * k}"/>`).join("");
+$(".stack").insertAdjacentHTML("beforeend", extra.map(p => `<a class="more" data-cur="" href="#${p.slug}" aria-label="${esc(nameOf(p))}, ${esc(p.type)}"><img src="${esc(p.still)}" alt="" loading="lazy"><video muted loop playsinline preload="none" poster="${esc(p.still)}" data-src="${esc(p.clip)}"></video></a>`).join(""));
+const tiles = $$(".stack a"), hover = matchMedia("(hover: hover)");
+tiles.slice(N).forEach((f, k) => f.addEventListener("click", () => takeoff = { el: f, media: f.lastChild, pic: extra[k].still, slug: extra[k].slug }));
+let tileW = 1, crop = 0;
+// The part of a tile that shows. The film itself is wider and has its sides cut off.
+const cropped = f => { const r = f.getBoundingClientRect(), c = wall ? r.width * crop : 0; return { left: r.left + c, top: r.top, width: r.width - 2 * c, height: r.height, right: r.right - c, bottom: r.bottom } };
+const hanging = slug => wall ? tiles[hung.findIndex(p => p.slug === slug)] : null;
+function lay() {
+  const W = document.documentElement.clientWidth, slim = matchMedia("(max-width: 760px), (max-aspect-ratio: 4/5)").matches, pad = parseFloat(getComputedStyle($("header")).paddingLeft);
+  const st = $(".stack"), gw = st.offsetWidth, gh = st.offsetHeight, gy = st.offsetTop, top = 62, foot = innerHeight - (slim ? 146 : 48), aside = slim ? 0 : $(".side").offsetWidth + 18;
+  const h = Math.min((foot - top) * .152, W * (slim ? .27 : .16) / 1.14), w = Math.min(h * 1.14, gw * h / gh), row = (foot - top - h) / 4;
+  const edge = pad + w / 2, near = Math.max(W * .165, edge + aside), mid = W * .3;
+  const at = [[edge, 0], [W / 2, 0], [W - edge, 0], [mid, 1], [W - mid, 1], [near, 2], [W - near, 2], [mid, 3], [W - mid, 3], [edge, 4], [W / 2, 4], [W - edge, 4]];
+  tileW = w; crop = (1 - w / (gw * h / gh)) / 2;
+  tiles.forEach((f, k) => {
+    const p = at[k]; f.style.visibility = p ? "visible" : "hidden"; if (!p) return;
+    const x = p[0], y = top + h / 2 + p[1] * row;
+    f.style.transform = `translate(${x - W / 2}px, ${y - gy}px) scale(${h / gh})`; f.style.clipPath = `inset(0% ${crop * 100}%)`;
+    f.style.opacity = 1; f.style.zIndex = 1; f.dataset.cur = ""; f.at = [x - w / 2, y - h / 2, w, h]; f.style.setProperty("--z", [1, .45, .8, .6][k % 4]);
+  });
+  spot.style.top = top + h / 2 + 2 * row + "px"; spot.style.setProperty("--room", W - 2 * near - w + "px");
+  mark.style.transform = "translateY(-101%)"; mark.style.visibility = "hidden"; brand.style.opacity = 1;
+  if (shown < 0) shown = homeAt; grade(shown); light(-1);
+}
+// Every title is a layer of its own: the old one fades where it stands, so it never moves or changes size under the new one
+function caption(text) {
+  $$("p", spot).forEach(o => { if (!o.matches(".off")) { o.classList.add("off"); setTimeout(() => o.remove(), 220) } });
+  if (!text) return;
+  const t = document.createElement("p"); t.className = "any"; t.style.fontSize = fit(text, inner(), clamp(innerWidth * .075, 34, 110)) + "px"; t.innerHTML = chars(text, 5); spot.append(t);
+}
+// Light one film, or none
+function light(k) {
+  clearTimeout(cooling); if (k === lit && k >= 0) return;
+  lit = k; stage.classList.toggle("lit-one", k >= 0);
+  tiles.forEach((f, j) => { const v = f.lastChild; f.classList.toggle("on", j === k); if (j === k && !still.matches) { if (!v.src) v.src = v.dataset.src; play(v) } else if (!v.paused && v !== carry) v.pause() });
+  if (k < 0) return caption("");
+  const p = hung[k], n = nameOf(p), f = tiles[k];
+  caption(n);
+  if (k < N) { shown = k; grade(k) } else document.documentElement.style.setProperty("--grade", p.grade);
+  const post = feed.find(w => w.p === p) || {}; let c = n.length;
+  [p.type, p.client || "", post.date || p.length].forEach((s, j) => { roll(slate[j], s, c); c += s.length });
+  ["left", "top", "width", "height"].forEach((s, j) => ring.style[s] = f.at[j] + "px"); ring.style.setProperty("--z", f.style.getPropertyValue("--z"));
+  $$("i", ring).forEach(c => c.getAnimations().forEach(a => { a.currentTime = 0; a.play() })); // the corners draw again round each film
+}
+tiles.forEach((f, k) => {
+  f.addEventListener("pointerenter", e => { if (wall && view === "home" && e.pointerType === "mouse") light(k) });
+  f.addEventListener("focus", () => { if (wall && f.matches(":focus-visible")) light(k) });
+  for (const ev of ["pointerleave", "blur"]) f.addEventListener(ev, e => { if (wall && view === "home" && e.pointerType !== "touch") { clearTimeout(cooling); cooling = setTimeout(() => light(-1), 450) } });
+});
+// The wall leans a little away from the mouse, some films more than others
+stage.addEventListener("pointermove", e => { if (wall && e.pointerType === "mouse" && !still.matches) { stage.style.setProperty("--mx", (.5 - e.clientX / innerWidth) * 26 + "px"); stage.style.setProperty("--my", (.5 - e.clientY / innerHeight) * 20 + "px") } }, { passive: true });
+// Without a mouse, the films take turns
+setInterval(() => { if (wall && view === "home" && !hover.matches && !still.matches && !document.hidden && !root.matches(".go-in, .go-out")) light((lit + 1) % Math.min(12, tiles.length)) }, 3200);
+function layout(on) {
+  if (on === wall) return;
+  const at = Math.max(0, shown); homeAt = at; light(-1); wall = on; stage.classList.add("shift"); stage.classList.toggle("wall", on);
+  if (!on) tiles.forEach(f => { f.style.clipPath = "inset(0% 0%)"; if (f.matches(".more")) f.style.opacity = 0 });
+  measure(); scrollTo({ top: on ? 0 : at * step, behavior: "instant" }); if (!on) { shown = -1; draw() }
+  clearTimeout(layout.t); layout.t = setTimeout(() => { stage.classList.remove("shift"); if (!wall) tiles.slice(N).forEach(f => f.style.visibility = "hidden") }, 1100);
+}
+
+/* The two lists on the right: how the homepage is laid out, and the look, which stays on from page to page */
+$(".side").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  $$(".looks button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $$("button", b.parentNode).forEach(x => x.setAttribute("aria-pressed", x === b));
+  if (b.dataset.lay) return layout(b.dataset.lay === "wall");
   document.documentElement.dataset.look = b.dataset.look;
   if (!still.matches) $(".stack").animate([{ opacity: 1 }, { opacity: .15 }, { opacity: .9 }, { opacity: .3 }, { opacity: 1 }], { duration: 260, easing: "steps(5)" });
 });
@@ -264,7 +334,7 @@ filters.addEventListener("click", e => {
 });
 // A hovered title widens as far as its column allows, never into the next one.
 function sizeRows() {
-  const thin = matchMedia("(max-width: 760px), (max-aspect-ratio: 1)").matches, [lo, hi] = thin ? [62, 84] : [70, 128];
+  const thin = matchMedia("(max-width: 760px), (max-aspect-ratio: 4/5)").matches, [lo, hi] = thin ? [62, 84] : [70, 128];
   const one = $("strong", rows), px = parseFloat(getComputedStyle(one).fontSize), room = one.clientWidth - 14;
   links.forEach((a, i) => {
     ruler.textContent = all[i].title;
@@ -632,7 +702,7 @@ function openReel(film, from, byKey, home, done) {
 }
 
 /* ── Routing ──────────────────────────────────────────── */
-let homeAt = 0, workFrom = "";
+let workFrom = "";
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const route = () => {
   const key = location.hash.slice(1), i = PG.findIndex(p => p.slug === key);
@@ -647,7 +717,7 @@ function show(first) {
   if (next === "project" && from !== "project") workFrom = from;
   const back = next === "work" && from === "project" && workFrom === "work" ? PG[last].slug : "";
   stopView(); stopView = () => {};
-  frames.forEach(f => { if (f.lastChild !== carry) f.lastChild.pause() }); brand.style.opacity = 1;
+  tiles.forEach(f => { if (f.lastChild !== carry) f.lastChild.pause() }); if (from === "home") lit = -1; brand.style.opacity = 1;
   view = document.body.dataset.view = next;
   for (const v of ["home", "work", "archive", "project", "contact"]) $("#v-" + v).hidden = v !== next;
   root.classList.toggle("snap", next === "home");
@@ -657,7 +727,7 @@ function show(first) {
   scrollTo({ top: 0, behavior: "instant" });
   if (next === "home") {
     frames.forEach((f, k) => f.style.setProperty("--n", Math.abs(k - homeAt)));
-    measure(); if (homeAt > 0 && !first) scrollTo({ top: homeAt * step, behavior: "instant" }); draw();
+    if (wall) shown = homeAt; measure(); if (homeAt > 0 && !first && !wall) scrollTo({ top: homeAt * step, behavior: "instant" }); draw();
   }
   if (next === "work") stopView = openWork();
   if (next === "archive") stopView = openArchive();
@@ -692,11 +762,13 @@ function lift(tap, next) {
   }
   if (!s) return null;
   if (view === "archive") Object.assign(s, { el: $(".tv"), media: tube.media, rect: tube.rect() });
-  s.rect ||= s.el.getBoundingClientRect();
+  s.rect ||= view === "home" ? cropped(s.el) : s.el.getBoundingClientRect();
   return onScreen(s.rect) ? s : null;
 }
 function landing(next, slug) {
-  if (next === "home") return { el: frames[homeAt], video: frames[homeAt].lastChild, still: P[homeAt].still, slug: P[homeAt].slug, rect: () => $(".stack").getBoundingClientRect() };
+  const hangs = next === "home" && hanging(slug);
+  if (hangs) return { el: hangs, video: hangs.lastChild, slug, rect: () => cropped(hangs) };
+  if (next === "home") return { el: frames[homeAt], video: frames[homeAt].lastChild, still: P[homeAt].still, slug: P[homeAt].slug, rect: () => cropped(wall ? frames[homeAt] : $(".stack")) };
   const el = next === "project" ? $(".screen") : next === "contact" ? $(".reel ul") : next === "work" && slug ? $(".pic", tile(slug) || undefined) : null;
   if (!el || next === "work" && !tile(slug)) return null;
   const rect = () => el.getBoundingClientRect();
@@ -710,7 +782,7 @@ async function travel() {
   if (still.matches || next === view && next !== "project") return show();
   const id = ++trip, from = view, src = lift(tap, next), bent = from === "archive";
   const media = src?.media?.readyState >= 2 ? src.media : null, slug = i >= 0 ? PG[i].slug : src?.slug;
-  const dest = i >= 0 ? PG[i] : next === "home" ? P[from === "archive" ? homeFor() : homeAt] : null;
+  const dest = i >= 0 ? PG[i] : next === "home" ? hanging(src?.slug) ? hung.find(p => p.slug === src.slug) : P[from === "archive" ? homeFor() : homeAt] : null;
   const over = dest && src && src.slug !== dest.slug ? dest.still : "";
   const g = src && FX.ghost({ rect: src.rect, media, pic: src.pic, over, hide: bent, lines: next === "project" ? "draw" : from === "project" && !tap ? "on" : "" });
   const lost = () => id !== trip, unmark = () => $$(".landed").forEach(e => e.classList.remove("landed"));
@@ -759,7 +831,7 @@ addEventListener("resize", () => {
   // Phones resize as the address bar hides; only re-measure for real changes.
   if (innerWidth === broad && Math.abs(innerHeight - tall) < 120) return;
   const i = shown; tall = innerHeight; broad = innerWidth; measure();
-  if (view === "home" && i > 0) scrollTo({ top: i * step, behavior: "instant" });
+  if (view === "home" && i > 0 && !wall) scrollTo({ top: i * step, behavior: "instant" });
 });
 // The dog in the menu (dog.js): on the homepage it leads to All work, and on All work it leads to Archive
 const LEADS = { home: "work", work: "archive" };
