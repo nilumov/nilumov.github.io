@@ -162,9 +162,9 @@ function ghost({ rect, media, pic, over, lines, hide }) {
   };
 }
 
-/* ── Opening: each film opens in a clean circle over the last one while the name spells itself ── */
+/* ── Opening: the films dissolve slowly into each other while the name spells itself ── */
 // The name spells itself on a turning cube while the page loads: each letter comes in over one edge and leaves over another.
-const SPELL = [["n", "R", "T"], ["i", "B", "R"], ["l", "L", "T"], ["u", "B", "L"], ["", "R", "T"], ["m", "B", "L"], ["o", "R", "T"], ["v", "B", "L"]];
+const SPELL = [["n", "R", "T"], ["i", "B", "R"], ["l", "L", "T"], ["u", "B", "L"], ["m", "R", "T"], ["o", "B", "L"], ["v", "R", "T"]];
 const EDGE = { R: ["translateX(100%) rotateY(90deg)", "left"], L: ["translateX(-100%) rotateY(-90deg)", "right"], T: ["translateY(-100%) rotateX(90deg)", "bottom"], B: ["translateY(100%) rotateX(-90deg)", "top"] };
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 function spell(cube, beat) {
@@ -179,45 +179,45 @@ async function opening({ stills, still: end, extra = [], left, right, target, la
   let seen; try { seen = sessionStorage.getItem("opened"); sessionStorage.setItem("opened", "1") } catch {}
   if (seen || still.matches) return;
   const root = document.documentElement; root.classList.add("opening", "arriving");
-  const el = make("open", `<canvas></canvas><p>${chars(left)}</p><p>${chars(right)}</p><div class="cube any">${SPELL.map(([c]) => `<i class="${c ? "is-" + c : "dot"}">${c}</i>`).join("")}</div><p>0%</p><p>Skip</p>`);
-  const cv = el.firstChild, cube = el.querySelector(".cube"), pct = el.querySelectorAll("p")[2];
-  const ready = []; let done = 0, skip = false, last = null; const total = stills.length + extra.length + 1;
+  const el = make("open", `<canvas></canvas><p>${chars(left)}</p><p>${chars(right)}</p><div class="cube any">${SPELL.map(([c]) => `<i class="is-${c}">${c}</i>`).join("")}</div><p class="pct"><b>0%</b></p><p>${chars("Skip", 14)}</p>`);
+  const cv = el.firstChild, cube = el.querySelector(".cube"), pct = el.querySelector(".pct b");
+  const from = Math.floor(Math.random() * stills.length); stills = [...stills.slice(from), ...stills.slice(0, from)].slice(0, 4); // a different few each visit
+  const ready = [], used = new Set(); let done = 0, skip = false, last = null; const total = stills.length + extra.length + 1;
   const load = (s, keep) => local(s).then(u => { const m = new Image(); m.src = u; return m.decode().then(() => keep(m)) }).catch(() => {}).finally(() => done++);
   stills.forEach((s, i) => load(s, m => ready[i] = m)); load(end, m => last = m);
   extra.forEach(s => local(s).finally(() => done++));
   const quit = () => skip = true;
   addEventListener("pointerdown", quit, { once: true }); addEventListener("keydown", quit, { once: true });
   await Promise.race([document.fonts?.load("800 20px Anybody", "nilumov").catch(() => {}), wait(700)]);
-  // One letter for each picture; the loading screen lasts at least as long as the name.
-  const CUT = 430, MIN = CUT * SPELL.length, turns = spell(cube, CUT), t0 = performance.now(), DPR = Math.min(devicePixelRatio, 2), cx = cv.getContext("2d");
+  // The name is spelled once, unhurried, with a new picture under every second letter
+  const CUT = 560, MIN = CUT * SPELL.length, HOLD = CUT * 2, FADE = 760, SHADE = .28, turns = spell(cube, CUT), t0 = performance.now(), DPR = Math.min(devicePixelRatio, 2), cx = cv.getContext("2d");
   const size = (w, h) => { w = Math.round(w * DPR); h = Math.round(h * DPR); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h } cx.imageSmoothingQuality = "high" };
-  // Fills the screen without stretching. `k` is how far the circle has opened, `z` how close the picture is.
+  // Fills the screen without stretching. `k` is how far the picture has come in, `z` how close it is.
   const paint = (img, k = 1, z = 1) => {
     if (!img || k <= 0) return;
     const W = cv.width, H = cv.height, s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * z, w = img.naturalWidth * s, h = img.naturalHeight * s;
-    cx.save();
-    if (k < 1) { cx.beginPath(); cx.arc(W / 2, H / 2, k * Math.hypot(W, H) / 2, 0, 2 * Math.PI); cx.clip() }
-    cx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); cx.restore();
+    cx.globalAlpha = k; cx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); cx.globalAlpha = 1;
   };
-  let was = null, shown = null, shot = -1, next = 0;
-  let beat = 0;
+  const shade = k => { cx.fillStyle = `rgba(0,0,0,${k})`; cx.fillRect(0, 0, cv.width, cv.height) };
+  const near = (s, t) => 1.1 - .06 * Math.min(1, (t - s.at) / (HOLD + FADE)); // one slow, steady pull back
+  let was = null, shown = null, beat = 0, count = 0, then = t0, zoom = 1;
   await new Promise(end => {
     const tick = now => {
-      const t = Math.max(0, now - t0), p = skip ? 1 : t > 6000 ? 1 : Math.min(done / total, t / MIN);
-      const list = ready.filter(Boolean), n = Math.max(0, Math.floor(t / CUT));
-      if (n !== shot && list.length) { shot = n; was = shown; shown = list[next++ % list.length] }
-      const x = t % CUT / CUT;
-      size(innerWidth, innerHeight); paint(was, 1, 1.04 - .04 * x); paint(shown, 1 - (1 - x) ** 3, 1.08 - .04 * x);
-      pct.textContent = Math.round(p * 100) + "%";
+      const t = turns[0].currentTime || 0, p = skip || now - t0 > 7000 ? 1 : Math.min(done / total, t / MIN), list = ready.filter(m => m && !used.has(m));
+      if (list.length && (!shown || t - shown.at >= HOLD && t < MIN - FADE)) { was = shown; shown = { img: list[0], at: t }; used.add(list[0]) }
+      size(innerWidth, innerHeight); cx.clearRect(0, 0, cv.width, cv.height);
+      if (was) paint(was.img, 1, near(was, t)); if (shown) paint(shown.img, smooth((t - shown.at) / FADE), zoom = near(shown, t)); shade(SHADE);
+      count += (p - count) * (1 - Math.exp(-(now - then) / 110)); then = now; if (p >= 1 && count > .985) count = 1; // counts up evenly, however the files arrive
+      pct.textContent = Math.round(count * 100) + "%";
       // Leave only as a letter lands, so no turn is cut in half.
-      const b = Math.floor((turns[0].currentTime || 0) / CUT), landed = b > beat; beat = b;
-      if (p >= 1 && (skip || landed)) end(); else requestAnimationFrame(tick);
+      const b = Math.floor(t / CUT), landed = b > beat; beat = b;
+      if (p >= 1 && (skip || landed)) { pct.textContent = "100%"; end() } else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
   removeEventListener("pointerdown", quit); removeEventListener("keydown", quit);
   // The picture shrinks into the frame, and the first film opens in it on the way.
-  const full = shown || last, to = target(), W = innerWidth, H = innerHeight, ms = skip ? 500 : 1000, s0 = performance.now();
+  const full = shown?.img || last, to = target(), W = innerWidth, H = innerHeight, ms = skip ? 500 : 1150, s0 = performance.now();
   el.classList.add("out"); if (skip) el.classList.add("cut"); else turns.forEach((a, k) => { if (k !== (beat - 1) % SPELL.length) a.cancel() });
   root.classList.remove("opening");
   if (full) await new Promise(end => {
@@ -225,7 +225,7 @@ async function opening({ stills, still: end, extra = [], left, right, target, la
       const x = Math.min(1, Math.max(0, now - s0) / ms), e = x < .5 ? 8 * x ** 4 : 1 - ((-2 * x + 2) ** 4) / 2, mix = (a, b) => a + (b - a) * e;
       const w = mix(W, to.width), h = mix(H, to.height);
       cv.style.cssText = `left:${mix(0, to.left)}px;top:${mix(0, to.top)}px;width:${w}px;height:${h}px`;
-      size(w, h); paint(full, 1, 1.04 - .04 * e); paint(last, smooth((e - .3) / .6));
+      size(w, h); paint(full, 1, mix(zoom, 1)); paint(last, smooth((e - .3) / .6)); shade(SHADE * (1 - e));
       if (x < 1) requestAnimationFrame(go); else end();
     };
     requestAnimationFrame(go);
