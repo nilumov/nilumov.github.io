@@ -26,7 +26,7 @@
    behind the scenes photos would suit it well.
 
    "opening" are the pictures that fill the screen while the site loads. Use big, sharp ones,
-   at least 1600 pixels wide.
+   at least 2200 pixels wide, with nothing blurred by movement. Eight of them, one for each letter of nilu.mov.
 
    "work" is the All work page: every post, newest first, with its Instagram caption.
      type     the archive filter, as above. Leave it empty ("") and the post stays on All work but out of the archive
@@ -50,7 +50,7 @@ window.SITE = {
   types: ["Athlete film", "Documentary", "Event film"],   // the archive filters, in this order
   showreel: { length: "0:49", films: ["motor-city", "everest-documentary", "halo", "gtu-x", "anvith", "gtu-xii", "aau-2026", "junior-olympics"] },
   pictures: ["media/contact-junior-olympics-1.jpg", "media/contact-everest-documentary-1.jpg", "media/contact-motor-city-1.jpg", "media/contact-halo-1.jpg", "media/contact-gtu-x-1.jpg", "media/contact-junior-olympics-2.jpg", "media/contact-aau-2026-1.jpg", "media/contact-everest-documentary-2.jpg", "media/contact-anvith-1.jpg", "media/contact-gtu-xii-1.jpg", "media/contact-junior-olympics-3.jpg", "media/contact-halo-2.jpg", "media/contact-junior-olympics-4.jpg", "media/contact-aau-2026-2.jpg"],
-  opening: ["media/open-junior-olympics.jpg", "media/open-motor-city.jpg", "media/open-halo.jpg", "media/open-gtu-x.jpg", "media/open-aau-2026.jpg", "media/open-anvith.jpg", "media/open-gtu-xii.jpg"],
+  opening: ["media/load-1.jpg", "media/load-2.jpg", "media/load-3.jpg", "media/load-4.jpg", "media/load-5.jpg", "media/load-6.jpg", "media/load-7.jpg", "media/load-8.jpg"],
   projects: [
     { slug: "everest-documentary", title: "Everest Documentary Vol. I", client: "Everest Taekwondo", type: "Documentary", length: "11:43", grade: "#7fb0ff",
       clip: "media/everest.mp4", reel: "media/everest-reel.mp4", still: "media/everest-1.jpg", stills: ["media/everest-2.jpg", "media/everest-3.jpg"], youtube: "ExH_tQEaua0" },

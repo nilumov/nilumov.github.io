@@ -433,25 +433,27 @@ body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
 
 /* The dog that comes out of the box around Contact in the menu (dog.js). A white edge keeps it clear of the black. */
 .pup { position: fixed; left: 0; top: 0; z-index: 12; width: var(--w, 54px); pointer-events: none; visibility: hidden }
-.pup svg { filter: drop-shadow(1.2px 0 #fff) drop-shadow(-1.2px 0 #fff) drop-shadow(0 1.2px #fff) drop-shadow(0 -1.2px #fff); display: block; width: 100%; overflow: visible; fill: #fff; stroke: #050505; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.pup svg { transform-origin: 50% 94%; filter: drop-shadow(1.2px 0 #fff) drop-shadow(-1.2px 0 #fff) drop-shadow(0 1.2px #fff) drop-shadow(0 -1.2px #fff); display: block; width: 100%; overflow: visible; fill: #fff; stroke: #050505; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
 .pup :is(.ink, .ear) { fill: #050505 } .pup .ink { stroke: none }
 .pup :is(.tuft, .brow, .snap, .smile, .doze) { fill: none } .pup :is(.tuft, .smile) { stroke-width: 2.3 } .pup .doze { stroke-width: 2.8 }
 .pup .tail { transform-origin: 27px 79px; animation: wag .2s ease-in-out infinite alternate } @keyframes wag { from { transform: rotate(-20deg) } to { transform: rotate(16deg) } }
-.pup .jaw { transform-origin: 68px 58px; transform: translateY(-9px); transition: transform .12s } .pup.leap .jaw { transform: rotate(14deg) } .pup:is(.bite, .carry, .walk, .hop, .sit) .jaw { transform: translateY(-3px) }
-.pup .ear { transform-origin: 33px 16px; transition: transform .2s } .pup:is(.leap, .off, .carry, .hop) .ear { transform: rotate(42deg) } .pup.bite .ear { transform: rotate(18deg) } .pup.walk .ear { animation: flop .2s ease-in-out infinite alternate } @keyframes flop { from { transform: rotate(4deg) } to { transform: rotate(20deg) } }
-.pup .white { transform-origin: 72px 14px; transition: transform .2s } .pup:is(.leap, .off, .bite, .carry, .hop) .white { transform: rotate(-16deg) }
+.pup .jaw { transform-origin: 68px 58px; transform: translateY(-9px); transition: transform .12s } .pup:is(.bite, .walk, .reel) .jaw { transform: translateY(-3px) }
+.pup .ear { transform-origin: 33px 16px; transition: transform .2s } .pup.bite .ear { transform: rotate(18deg) } .pup:is(.chase, .walk) .ear { animation: flop .2s ease-in-out infinite alternate } @keyframes flop { from { transform: rotate(4deg) } to { transform: rotate(20deg) } }
+.pup .white { transform-origin: 72px 14px; transition: transform .2s } .pup.bite .white { transform: rotate(-16deg) }
 .pup .leg { transform-box: fill-box; transform-origin: 30% -60% }
-.pup.bite .leg { animation: dig .11s linear infinite alternate } .pup.bite .leg.b { animation-direction: alternate-reverse } @keyframes dig { from { transform: rotate(-30deg) } to { transform: rotate(30deg) } }
-.pup:is(.leap, .off, .carry, .hop) .leg.a { transform: rotate(-38deg) } .pup:is(.leap, .off, .carry, .hop) .leg.b { transform: rotate(38deg) }
 /* Walking, it stands up on four short legs and has the cursor on a lead */
 .pup .legs line { stroke: #fff; stroke-width: 8 } .pup .legs line:first-child { stroke: #050505; stroke-width: 14 }
 .pup .lead { fill: none; stroke-width: 3 } .pup .lead.edge { stroke: #fff; stroke-width: 7 }
-.pup :is(.legs, .lead), .pup.walk :is(.near, .far) { visibility: hidden } .pup.walk :is(.legs, .lead) { visibility: inherit }
-.pup :is(.snap, .brow, .doze), .pup:is(.leap, .bite, .carry, .walk, .hop, .sit) .smile, .pup.sit .eye { visibility: hidden } .pup.bit .snap, .pup:is(.bite, .hard) .brow, .pup.sit .doze { visibility: inherit }
-/* Half asleep when it first looks out, then its eyes open */
-.pup.peek .doze { animation: doze .8s steps(1) both } .pup.peek .eye { animation: woke .8s steps(1) both } @keyframes doze { from { visibility: visible } to { visibility: hidden } } @keyframes woke { from { visibility: hidden } to { visibility: visible } }
+.pup :is(.legs, .lead), .pup:is(.pop, .look, .chase, .bite, .walk, .reel) :is(.near, .far) { visibility: hidden } .pup:is(.pop, .look, .chase, .bite, .walk, .reel) .legs, .pup:is(.walk, .reel) .lead { visibility: inherit }
+.pup :is(.snap, .brow, .doze), .pup:is(.struggle, .bite, .walk, .reel) .smile, .pup:is(.struggle, .sit) .eye { visibility: hidden } .pup.bit .snap, .pup:is(.struggle, .bite) .brow, .pup:is(.struggle, .sit) .doze { visibility: inherit }
+/* The cloud it pops out of */
+.poof { position: fixed; z-index: 13; width: 0; height: 0; pointer-events: none } .poof svg { position: absolute; width: 120px; left: -60px; top: -50px; overflow: visible; fill: #fff }
+.poof circle { animation: puff .8s var(--d) cubic-bezier(.2, .7, .3, 1) both } .poof .rim { fill: #050505 }
+.poof.blow { z-index: 11 } .poof.blow svg { animation: blow .5s cubic-bezier(.1, .7, .3, 1) both } @keyframes blow { to { transform: translate(-34px, 10px) } }
+.poof path { fill: none; stroke: #050505; stroke-width: 2.4; stroke-linecap: round; animation: burst .34s ease-out both }
+@keyframes puff { from { transform: scale(.2) } 32% { transform: translate(var(--x), var(--y)) scale(1.08) } 55% { transform: translate(calc(var(--x) * 1.12), calc(var(--y) * 1.12)) scale(.92) } to { transform: translate(calc(var(--x) * 1.45), calc(var(--y) * 1.45 - 6px)) scale(0) } }
+@keyframes burst { from { transform: scale(.55); opacity: 1 } 70% { opacity: 1 } to { transform: scale(1.12); opacity: 0 } }
 body[data-view] header .bx.pen::before { background-size: 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%; transition: background-size .45s var(--soft) }
-header .rattle { animation: rattle .13s linear 5 .1s } @keyframes rattle { 25% { transform: translate(-2px, 1px) rotate(-2.5deg) } 75% { transform: translate(2px, -1px) rotate(2.5deg) } }
 
 /* Opium: black and white film stock. Blacks are deep, whites are bright, and there are real greys in between, so faces and
    folds stay readable. Unlike Log and 16mm it stays on from page to page. */
