@@ -752,8 +752,9 @@ addEventListener("resize", () => {
   const i = shown; tall = innerHeight; broad = innerWidth; measure();
   if (view === "home" && i > 0) scrollTo({ top: i * step, behavior: "instant" });
 });
-// The dog in the menu (dog.js)
-const dog = () => { if (window.dogIn && window.FX.cursor) window.dogIn(window.FX.cursor, { box: $('header a[href="#contact"]'), goal: $('header a[href="#work"]'), here: () => view === "home" && !root.matches(".go-in, .go-out") }) };
+// The dog in the menu (dog.js): on the homepage it leads to All work, and on All work it leads to Archive
+const LEADS = { home: "work", work: "archive" };
+const dog = () => { if (!window.dogIn || !window.FX.cursor) return; window.treatIn($('header a[href="#contact"]')); for (const [page, to] of Object.entries(LEADS)) window.dogIn(window.FX.cursor, { box: $('header a[href="#contact"]'), goal: $(`header a[href="#${to}"]`), here: () => view === page && !root.matches(".go-in, .go-out") }) };
 show(true);
 if (view !== "home") dog();
 if (view === "home") {

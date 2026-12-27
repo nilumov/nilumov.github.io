@@ -446,6 +446,11 @@ body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
 .pup .lead { fill: none; stroke-width: 3 } .pup .lead.edge { stroke: #fff; stroke-width: 7 }
 .pup :is(.legs, .lead), .pup:is(.pop, .look, .chase, .bite, .walk, .reel) :is(.near, .far) { visibility: hidden } .pup:is(.pop, .look, .chase, .bite, .walk, .reel) .legs, .pup:is(.walk, .reel) .lead { visibility: inherit }
 .pup :is(.snap, .brow, .doze), .pup:is(.struggle, .bite, .walk, .reel) .smile, .pup:is(.struggle, .sit) .eye { visibility: hidden } .pup.bit .snap, .pup:is(.struggle, .bite) .brow, .pup:is(.struggle, .sit) .doze { visibility: inherit }
+/* The treat in the Contact box: only what is left of the box shows. It stays in while the dog is climbing out. */
+.treat { position: fixed; z-index: 11; width: 34px; height: 20px; margin: -10px 0 0 -34px; pointer-events: none; clip-path: inset(-12px 0 -12px -12px) }
+.treat svg { display: block; width: 34px; overflow: visible; fill: #fff; stroke: #050505; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff); transform: translateX(42px); visibility: hidden; transition: transform .3s cubic-bezier(.5, 0, .8, .4), visibility 0s .3s }
+.treat.out svg { transform: translateX(5px) rotate(-7deg); visibility: visible; transition: transform .45s .12s var(--soft) }
+body:has(.pup:is(.box, .struggle, .pop)) .treat svg { transform: translateX(42px) }
 /* The cloud it pops out of */
 .poof { position: fixed; z-index: 13; width: 0; height: 0; pointer-events: none } .poof svg { position: absolute; width: 120px; left: -60px; top: -50px; overflow: visible; fill: #fff }
 .poof circle { animation: puff .8s var(--d) cubic-bezier(.2, .7, .3, 1) both } .poof .rim { fill: #050505 }
@@ -453,7 +458,7 @@ body[data-view=contact] .showreel :focus-visible { outline-color: #fff }
 .poof path { fill: none; stroke: #050505; stroke-width: 2.4; stroke-linecap: round; animation: burst .34s ease-out both }
 @keyframes puff { from { transform: scale(.2) } 32% { transform: translate(var(--x), var(--y)) scale(1.08) } 55% { transform: translate(calc(var(--x) * 1.12), calc(var(--y) * 1.12)) scale(.92) } to { transform: translate(calc(var(--x) * 1.45), calc(var(--y) * 1.45 - 6px)) scale(0) } }
 @keyframes burst { from { transform: scale(.55); opacity: 1 } 70% { opacity: 1 } to { transform: scale(1.12); opacity: 0 } }
-body[data-view] header .bx.pen::before { background-size: 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%; transition: background-size .45s var(--soft) }
+body[data-view] header .bx:is(.pen, .offer)::before { background-size: 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%, 50% 1px, 1px 50%; transition: background-size .45s var(--soft) }
 
 /* Opium: black and white film stock. Blacks are deep, whites are bright, and there are real greys in between, so faces and
    folds stay readable. Unlike Log and 16mm it stays on from page to page. */

@@ -1,10 +1,11 @@
-/* The dog on the homepage. Three seconds after the page has loaded, a box draws itself around "Contact" in the menu and
+/* The dog on the homepage and on All work. Three seconds after the page has loaded, a box draws itself around "Contact" in the menu and
    something inside struggles to get out for a second: the box bulges and a nose shows. Then it bursts out to the left with a cloud,
    sees the cursor and walks to it. If the mouse moves, it keeps walking after it. Once there it bites the cursor, keeps hold,
    and walks to "All work" at the same pace with the cursor on a lead, up beside the box, and draws the cursor in until it
    hovers over it. Then it vanishes in a cloud. It only ever walks: no leaps or hops. It never clicks: if the visitor clicks
-   while the cursor rests there, that opens All work. It comes once per page load. A mouse press or a scroll while it holds on,
+   while the cursor rests there, that opens All work. It comes once per page load on each of the two. A mouse press or a scroll while it holds on,
    or Escape, sends it away. Mouse only, and off when the visitor prefers reduced motion.
+   On the homepage it leads to All work, and on All work it leads to Archive (LEADS in app.js). Below, "All work" means either.
    To take it out, remove this file's line from index.html. */
 {
 const AFTER = 3000, HOLD = 3000; // milliseconds: before it comes out, and how long the cursor stays over All work
@@ -41,7 +42,7 @@ const cloudy = blow => `<svg viewBox="-60 -50 120 100">${[2.4, 0].map(o => PUFFS
 // One struggle, in milliseconds. It ends in the pop.
 const POP = 1000, push = t => .74 * Math.sin(Math.PI / 2 * clamp(t / POP, 0, 1)) ** .7;
 
-// box: the menu link it lives in. goal: the link it pulls to. here(): whether the homepage is showing.
+// box: the menu link it lives in. goal: the link it pulls to. here(): whether its page is showing.
 window.dogIn = (cursor, { box, goal, here }) => {
   const el = document.createElement("div"); el.className = "pup"; el.setAttribute("aria-hidden", "true"); el.innerHTML = DRAWING; document.body.append(el);
   const all = el.querySelector(".all"), eye = el.querySelector(".eye"), svg = el.firstChild, top = el.querySelector(".top"), legs = [...el.querySelectorAll(".legs g")], leads = [...el.querySelectorAll(".lead")], evs = new AbortController(), sig = { signal: evs.signal };
@@ -129,7 +130,7 @@ window.dogIn = (cursor, { box, goal, here }) => {
       }
     } else if (state === "walk") {
       // Walks to the box around All work. The cursor sinks to the ground, the lead goes tight, and it is dragged along.
-      const [ax, ay] = path[0], dx = ax - px, dy = ay - py, d = Math.hypot(dx, dy) || 1, go = Math.min(d, stride(dt));
+      const [ax, ay] = path[0], dx = ax - px, dy = ay - py, d = Math.hypot(dx, dy) || 1e-6, go = Math.min(d, stride(dt));
       if (Math.abs(dx) > 14) look(Math.sign(dx));
       px += dx / d * go; py += dy / d * go; tread(go);
       const [mx, my, jaw] = pose(4), f = py + TALL * K, bx = ring[0] - jaw[0], by = ring[1] - f, l = Math.hypot(bx, by), k = l > REACH ? REACH / l : 1;
@@ -150,7 +151,7 @@ window.dogIn = (cursor, { box, goal, here }) => {
     el.style.cssText = `--w:${SIZE * size}px;visibility:visible;transform:translate(${px}px,${py}px);${right || low ? `clip-path:inset(-60px ${right || -60}px ${low || -60}px -60px)` : ""}`;
     svg.style.transform = `scaleX(${turn})`; top.setAttribute("transform", `translate(0 ${lift}) rotate(${nod} 45 88)`); all.setAttribute("transform", `rotate(${lean} ${MOUTH})`);
   };
-  // Waits for three seconds on the homepage, and for a mouse that is not in the middle of scrolling or clicking.
+  // Waits for three seconds on its page, and for a mouse that is not in the middle of scrolling or clicking.
   let been = 0, last = performance.now();
   const poll = setInterval(() => {
     const now = performance.now(); been = here() ? been + now - last : 0; last = now;
@@ -158,5 +159,15 @@ window.dogIn = (cursor, { box, goal, here }) => {
     const r = box.getBoundingClientRect(); den = { left: r.left - 9, mid: r.top + r.height / 2, bottom: r.bottom - 7 }; // the box around the link, as drawn by .bx in style.css
     clearInterval(poll); to("box"); box.classList.add("pen"); then = now; raf = requestAnimationFrame(frame);
   }, 100);
+};
+
+// The treat: a biscuit that slides out of the box around Contact while the mouse is over it, and back in when it leaves.
+window.treatIn = box => {
+  const el = document.createElement("div"); el.className = "treat"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = `<svg viewBox="0 0 64 36"><path d="M17 11C16 1 3 1 4 10C4 13 6 15 8 16C8 17 8 19 8 20C6 21 4 23 4 26C3 35 16 35 17 25Q32 22 47 25C48 35 61 35 60 26C60 23 58 21 56 20C56 19 56 17 56 16C58 15 60 13 60 10C61 1 48 1 47 11Q32 14 17 11Z"/></svg>`;
+  document.body.append(el);
+  const out = on => { const r = box.getBoundingClientRect(); el.style.left = r.left - 9 + "px"; el.style.top = r.top + r.height / 2 + "px"; el.classList.toggle("out", on); box.classList.toggle("offer", on) };
+  box.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") out(true) });
+  box.addEventListener("pointerleave", () => out(false));
 };
 }
