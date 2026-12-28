@@ -165,6 +165,7 @@ function ghost({ rect, media, pic, over, lines, hide }) {
 /* ── Opening: the films dissolve slowly into each other while the name spells itself ── */
 // The name spells itself on a turning cube while the page loads: each letter comes in over one edge and leaves over another.
 const SPELL = [["n", "R", "T"], ["i", "B", "R"], ["l", "L", "T"], ["u", "B", "L"], ["m", "R", "T"], ["o", "B", "L"], ["v", "R", "T"]];
+const nepali = n => String(n).replace(/\d/g, d => "०१२३४५६७८९"[d]) + "%"; // the loading count, in Nepali numerals
 const EDGE = { R: ["translateX(100%) rotateY(90deg)", "left"], L: ["translateX(-100%) rotateY(-90deg)", "right"], T: ["translateY(-100%) rotateX(90deg)", "bottom"], B: ["translateY(100%) rotateX(-90deg)", "top"] };
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 function spell(cube, beat) {
@@ -179,7 +180,7 @@ async function opening({ stills, still: end, extra = [], left, right, target, la
   let seen; try { seen = sessionStorage.getItem("opened"); sessionStorage.setItem("opened", "1") } catch {}
   if (seen || still.matches) return;
   const root = document.documentElement; root.classList.add("opening", "arriving");
-  const el = make("open", `<canvas></canvas><p>${chars(left)}</p><p>${chars(right)}</p><div class="cube any">${SPELL.map(([c]) => `<i class="is-${c}">${c}</i>`).join("")}</div><p class="pct"><b>0%</b></p><p>${chars("Skip", 14)}</p>`);
+  const el = make("open", `<canvas></canvas><p>${chars(left)}</p><p>${chars(right)}</p><div class="cube any">${SPELL.map(([c]) => `<i class="is-${c}">${c}</i>`).join("")}</div><p class="pct"><b lang="ne">०%</b></p><p>${chars("Skip", 14)}</p>`);
   const cv = el.firstChild, cube = el.querySelector(".cube"), pct = el.querySelector(".pct b");
   const from = Math.floor(Math.random() * stills.length); stills = [...stills.slice(from), ...stills.slice(0, from)].slice(0, 4); // a different few each visit
   const ready = [], used = new Set(); let done = 0, skip = false, last = null; const total = stills.length + extra.length + 1;
@@ -208,10 +209,10 @@ async function opening({ stills, still: end, extra = [], left, right, target, la
       size(innerWidth, innerHeight); cx.clearRect(0, 0, cv.width, cv.height);
       if (was) paint(was.img, 1, near(was, t)); if (shown) paint(shown.img, smooth((t - shown.at) / FADE), zoom = near(shown, t)); shade(SHADE);
       count += (p - count) * (1 - Math.exp(-(now - then) / 110)); then = now; if (p >= 1 && count > .985) count = 1; // counts up evenly, however the files arrive
-      pct.textContent = Math.round(count * 100) + "%";
+      pct.textContent = nepali(Math.round(count * 100));
       // Leave only as a letter lands, so no turn is cut in half.
       const b = Math.floor(t / CUT), landed = b > beat; beat = b;
-      if (p >= 1 && (skip || landed)) { pct.textContent = "100%"; end() } else requestAnimationFrame(tick);
+      if (p >= 1 && (skip || landed)) { pct.textContent = nepali(100); end() } else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
